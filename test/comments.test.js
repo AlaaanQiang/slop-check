@@ -1114,3 +1114,14 @@ test('flags restating JSX {/* ... */} comments and skips explanatory or inline o
     [],
   );
 });
+
+test('code after a Lua or Haskell block comment is still checked, and a string gap opens no comment (#727)', () => {
+  const check = (path, ...lines) => checkFile(
+    { path, lines: lines.map((text, index) => ({ number: index + 1, text })) },
+    new Set(['placeholder-value', 'change-history-comment']),
+  ).map((f) => `${f.line}:${f.rule}`);
+  assert.deepEqual(check('a.lua', '--[[ note ]] local key = "your-api-key-here"'), ['1:placeholder-value']);
+  assert.deepEqual(check('a.hs', '{- note -} key = "your-api-key-here"'), ['1:placeholder-value']);
+  assert.deepEqual(check('a.hs', '{-', 'note -} key = "your-api-key-here"'), ['2:placeholder-value']);
+  assert.deepEqual(check('a.hs', 's = "one \\', '  \\{- two"', 'x = 1 -- Updated to use the new cache API'), ['3:change-history-comment']);
+});
