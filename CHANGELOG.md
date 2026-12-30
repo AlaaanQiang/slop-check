@@ -7,6 +7,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- New option `--skip-rule <id>` turns a rule off for one run, also when the config turns it on
+  ([#865](https://github.com/tisankanj/slop-check/pull/865), [@omerdeb](https://github.com/omerdeb)).
 - New rule `filepath-comment` flags a comment that is only `filepath:` and a path, such as
   `// filepath: src/cart/total.js`, so a score can go up
   ([#863](https://github.com/tisankanj/slop-check/pull/863), [@omerdeb](https://github.com/omerdeb)).
