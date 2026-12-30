@@ -960,6 +960,9 @@ describe('change-history-comment', () => {
     assertFlags('change-history-comment', 'a.js', '// Changed from callbacks to promises');
     assertFlags('change-history-comment', 'a.py', '# Modified from an example at https://example.org');
     assertFlags('change-history-comment', 'a.js', '// Changed to https://example.org');
+    assertClean('change-history-comment', 'a.js', '// Modified from: <https://example.org/original>');
+    assertClean('change-history-comment', 'a.js', '// Modified from https://example.org/original to support ES modules');
+    assertFlags('change-history-comment', 'a.js', '// Changed from https://old.example.org to https://new.example.org');
   });
   test('flags comments about the edit', () => {
     assertFlags('change-history-comment', 'a.js', '// Updated to use the new API');

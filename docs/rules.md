@@ -561,6 +561,7 @@ what the edit is for (`// Converted to use ...`), because `// Converted to UTC b
 we compare` describes the value. A source credit such as
 `// Modified from https://example.org/original` stays quiet when an HTTP or HTTPS
 URL follows `Modified from`, `Changed from` or `Replaced from` directly.
+`// Changed from https://old.example.org to https://new.example.org` is still an edit.
 
 Why: the next reader needs to know what the code does, not what it used to do.
 That history belongs in the commit message.

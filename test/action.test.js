@@ -947,6 +947,14 @@ test('error reports identify the folder and escape Markdown and HTML (#663)', as
   }
 });
 
+test('a long list of paths is cut without breaking an emoji (#663)', async (t) => {
+  const { repo, env } = setup(t, { inputs: { INPUT_PATHS: '\u{1F680}'.repeat(200) } });
+  const { fetchFn } = fakeFetch([{ status: 200, json: [] }, { status: 201, json: {} }]);
+  await captureStdout(() => runAction({ env, fetchFn, cwd: repo }));
+  const checked = readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8').match(/^Checked: .*$/m)[0];
+  assert.equal(checked, `Checked: ${'\u{1F680}'.repeat(118)}...`);
+});
+
 test('config and paths both appear in the comment marker (#470)', async (t) => {
   const { repo, env } = setup(t, { inputs: { INPUT_CONFIG: 'ci/strict.json', INPUT_PATHS: 'b.js' } });
   mkdirSync(join(repo, 'ci'));

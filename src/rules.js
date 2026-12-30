@@ -1290,8 +1290,8 @@ function codeBeforeComment(text, marker) {
 }
 
 function isHistoryComment(comment) {
-  // A URL directly after "from" credits the source of the code.
-  if (/^(?:modified|changed|replaced)\s+from\s+https?:\/\/[^\s/]+/i.test(comment)) {
+  // A URL directly after "from" credits the source of the code. From one URL to another is an edit.
+  if (/^(?:modified|changed|replaced)\s+from:?\s+<?https?:\/\/[^\s/]\S*(?!\S)(?!\s+to\s+<?https?:)/i.test(comment)) {
     return false;
   }
   if (/^new:/i.test(comment) || HISTORY_CHANGE.test(comment) || HISTORY_SWAP.test(comment)) {

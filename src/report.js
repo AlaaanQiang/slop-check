@@ -623,7 +623,8 @@ export function checkedInputs({ paths, workingDirectory, config }) {
   const scope = paths.join(', ');
   const extra = details.join(', ');
   const label = scope && extra ? `${scope} (${extra})` : scope || extra;
-  const short = label.length > 240 ? `${label.slice(0, 237)}...` : label;
+  // The cut can fall inside an emoji, which is two characters long.
+  const short = label.length > 240 ? `${label.slice(0, 237).replace(/[\uD800-\uDBFF]$/, '')}...` : label;
   return `Checked: ${escapeLinkText(short).replace(/@/g, '&#64;')}`;
 }
 
