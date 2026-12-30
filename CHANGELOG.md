@@ -86,7 +86,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 ### Fixed
 
 - `restating-comment` flags JSX `{/* ... */}` comments that repeat the next line, so a score can go up. Explanatory and
-  inline JSX comments stay clean.
+  inline JSX comments stay clean
+  ([#856](https://github.com/tisankanj/slop-check/pull/856), [@omerdeb](https://github.com/omerdeb)).
 - A baseline keeps findings hidden after a file is renamed, when the old path is gone. A copy of a file is still
   reported. Run `--update-baseline` once to save the paths. An older baseline file still loads and matches by path
   ([#836](https://github.com/tisankanj/slop-check/pull/836), [@thisha-me](https://github.com/thisha-me),
