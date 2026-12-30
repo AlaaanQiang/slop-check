@@ -93,6 +93,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
+- Java, Kotlin, Scala and Groovy packages named `test`, `spec` or `e2e` under `src/main` are checked as product code,
+  so a score can go up
+  ([#861](https://github.com/tisankanj/slop-check/pull/861), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala)).
 - While you finish a merge, `--staged` scores only the lines that your resolution added. Lines from either branch no
   longer count
   ([#855](https://github.com/tisankanj/slop-check/pull/855), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).

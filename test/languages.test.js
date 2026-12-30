@@ -197,3 +197,25 @@ test('isTestFile knows Dart, C and C++, Deno, Elixir and Pester names (#692)', (
     assert.equal(isTestFile(path), false, path);
   }
 });
+
+test('JVM packages under src/main are not test folders (#681)', () => {
+  for (const path of [
+    'src/main/java/com/acme/spec/Api.java',
+    'src/main/java/com/acme/test/Api.java',
+    'module/src/main/kotlin/com/acme/e2e/Api.kt',
+    'module/src/main/kotlin/com/acme/jvmTest/Api.kt',
+    'src/main/scala/com/acme/tests/Api.scala',
+    'src/main/groovy/com/acme/spec/Api.groovy',
+  ]) {
+    assert.equal(isTestFile(path), false, path);
+  }
+  for (const path of [
+    'src/test/java/com/acme/FooIT.java',
+    'src/androidTest/kotlin/com/acme/Api.kt',
+    'test/src/main/java/com/acme/Api.java',
+    'src/main/java/com/acme/CartTest.java',
+    'src/main/javascript/test/Api.js',
+  ]) {
+    assert.equal(isTestFile(path), true, path);
+  }
+});
