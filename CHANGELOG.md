@@ -5,7 +5,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ## [Unreleased]
 
-- Recognize expected exceptions in Java and PHP tests. [@binaryguru101](https://github.com/binaryguru101)
+- Recognize expected exceptions in Java and PHP tests.
+  ([#875](https://github.com/tisankanj/slop-check/pull/875), [@binaryguru101](https://github.com/binaryguru101)).
 
 ### Added
 
