@@ -1403,6 +1403,19 @@ function catchBindingName(params) {
   return tokens[tokens.length - 1].replace(/^[$&*]+/, '');
 }
 
+// `fail()`, `$this->fail()`, `self::fail()` or `Assert.fail()`, but not `job.fail()`.
+const TEST_FAIL_CALL = /^\s*(?:this\.|\$this->|[\w\\]+::|(?:\w+\.)*[A-Z]\w*\.)?fail\s*\(/;
+
+// A test can call `fail()` at the end of the `try`, so reaching the empty catch is the passing case (#666).
+function isExpectedException(ctx, params, extension) {
+  if (!ctx.file.isTest || (extension !== 'java' && extension !== 'php')) {
+    return false;
+  }
+  const { previous } = ctx;
+  return catchBindingName(params) === 'expected'
+    || Boolean(previous && !previous.isCommentLine && TEST_FAIL_CALL.test(previous.text));
+}
+
 function emptyBroadCatch(ctx, code, pattern) {
   const header = pattern.exec(code);
   if (!header || ctx.startsInString || ctx.comment != null) return false;
@@ -1451,23 +1464,18 @@ function isEmptyCatch(ctx) {
       return true;
     }
   }
-  if (ctx.file.isTest && ['java', 'php'].includes(ctx.file.extension) && /\bcatch\s*\(/.test(code)) {
-    if (/\bcatch\s*\([^)]*\s+\$?expected\s*\)/.test(code)) return false;
-    const previous = ctx.previous;
-    if (previous && !previous.isCommentLine &&
-        /^\s*(?:(?:\w+\.)*|\$this->|self::)fail\s*\(.*\)\s*;?\s*$/.test(previous.text)) return false;
-  }
+  const isAllowed = (params) => isDeliberateCatchName(params, extension) || isExpectedException(ctx, params, extension);
   const sameLine = EMPTY_CATCH_SAME_LINE.exec(code);
-  if (sameLine && !isDeliberateCatchName(sameLine[1], extension) && !hasCommentAfterBrace(code, ctx.comment)) {
+  if (sameLine && !isAllowed(sameLine[1]) && !hasCommentAfterBrace(code, ctx.comment)) {
     return true;
   }
   const opensBlock = CATCH_OPENS_BLOCK.exec(code);
-  if (opensBlock !== null && !isDeliberateCatchName(opensBlock[1], extension) && nextLine.startsWith('}') && !hasCommentAfterBrace(nextLine, nextObj?.comment)) {
+  if (opensBlock !== null && !isAllowed(opensBlock[1]) && nextLine.startsWith('}') && !hasCommentAfterBrace(nextLine, nextObj?.comment)) {
     return true;
   }
   // Allman style: `catch (...)` with `{` on the next line.
   const noBrace = CATCH_NO_BRACE.exec(code);
-  if (noBrace !== null && !isDeliberateCatchName(noBrace[1], extension)) {
+  if (noBrace !== null && !isAllowed(noBrace[1])) {
     return nextLine === '{' && lineAfterNext.startsWith('}') && !hasCommentAfterBrace(lineAfterNext, afterNextObj?.comment);
   }
   return false;

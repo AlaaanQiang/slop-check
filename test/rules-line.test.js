@@ -2599,4 +2599,14 @@ test('expected exceptions in Java and PHP tests (#666)', () => {
     assertFlags('empty-catch', path, ordinary);
     assertFlags('empty-catch', path.replace('tests/', '').replace('src/test/java/', '').replace('CartTest', 'Cart'), ordinary);
   }
+
+  const flagged = (path, above) => ruleIds(path, [above, '} catch (Exception $e) {}']).includes('empty-catch');
+  for (const call of ['static::fail("x");', 'Assert::fail("x");', '$this->fail("x"); // must throw']) {
+    assert.ok(!flagged('tests/CartTest.php', call), call);
+  }
+  assert.ok(!flagged('src/test/java/CartTest.java', 'org.junit.Assert.fail("x");'));
+  for (const call of ['cart.fail();', 'if (late) fail();', 'throwFail();']) {
+    assert.ok(flagged('src/test/java/CartTest.java', call), call);
+  }
+  assertFlags('empty-catch', 'src/test/java/CartTest.java', '} catch (Exception unexpected) {}');
 });

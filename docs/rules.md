@@ -30,8 +30,6 @@ change.
 
 High. On by default.
 
-In Java and PHP tests, a catch named expected or directly following a fail call can document an expected exception.
-
 Catches a named `catch` block with nothing in it, an empty `.catch()` handler
 on a discarded promise chain in JavaScript or TypeScript, a broad Python `except` (`except:`,
 `except Exception:` or tuples such as `except (KeyError, Exception):`) that only says `pass`, an empty Go
@@ -74,6 +72,9 @@ fetchUser(id).catch(handleError);
 A comment immediately before or on an empty promise handler can explain a
 deliberate ignore. A handler that returns a fallback value, such as
 `() => null`, is also allowed.
+
+In a Java or PHP test, an empty catch is allowed when its variable is named `expected`
+or when the line above it calls `fail()`. Both say that the test expects the error.
 
 The promise check skips held receivers and results after an assignment,
 `return`, `yield` or an earlier arrow on the line. Calls inside an arrow
