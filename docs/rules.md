@@ -258,6 +258,22 @@ Bad:  Node 20 is supported :contentReference[oaicite:2]{index=2}.
 Good: Node 20 is supported.
 ```
 
+## chat-tracking-link
+
+High. On by default. Skips test files and fixtures. Reads code, Markdown, text files and commit messages; in HTML, Vue, Svelte and Astro files it reads script and style blocks and comments, not the page text.
+
+Catches links carrying a `utm_source` query parameter equal to `chatgpt.com`, `openai`, `copilot.com` or `perplexity` (after `?` or `&`, whole value only). Other `utm_source` values stay quiet.
+
+Why: chat tools append these tracking tags to links they generate; leaving them in docs or comments exposes an unedited paste and pollutes documentation URLs.
+
+```markdown
+<!-- Bad (README.md) -->
+See [the guide](https://nodejs.org/api/fs.html?utm_source=chatgpt.com).
+
+<!-- Good (README.md) -->
+See [the guide](https://nodejs.org/api/fs.html).
+```
+
 ## model-control-tag
 
 High. On by default. Skips strings, docstrings, test files, fixtures and Markdown code fences.

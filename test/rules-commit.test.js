@@ -166,6 +166,11 @@ test('model-control-tag runs on commit messages', () => {
   assert.deepEqual(ruleIds('fix: strip `<|im_end|>` token', DEFAULT_RULES), []);
 });
 
+test('chat-tracking-link runs on commit messages', () => {
+  assert.deepEqual(ruleIds('docs: see https://nodejs.org/api/fs.html?utm_source=chatgpt.com', DEFAULT_RULES), ['chat-tracking-link']);
+  assert.deepEqual(ruleIds('docs: see https://example.org/fs?utm_source=newsletter', DEFAULT_RULES), []);
+});
+
 test('code rules do not run on commit messages', () => {
   assert.deepEqual(ruleIds('fix: remove debugger; and console.log("debug", x)', DEFAULT_RULES), []);
 });
