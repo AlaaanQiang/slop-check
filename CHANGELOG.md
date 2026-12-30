@@ -90,14 +90,14 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
-- `change-history-comment` keeps source credits such as `Modified from https://example.org/original`
-  ([#659](https://github.com/tisankanj/slop-check/issues/659), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - While you finish a merge, `--staged` scores only the lines that your resolution added. Lines from either branch no
   longer count
   ([#855](https://github.com/tisankanj/slop-check/pull/855), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).
 - In a sparse checkout, `--all` also reads the tracked files that are not on disk, so a score can go up. A branch check
   finds the ignore markers of such files
   ([#854](https://github.com/tisankanj/slop-check/pull/854), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).
+- `change-history-comment` keeps source credits such as `Modified from https://example.org/original`
+  ([#869](https://github.com/tisankanj/slop-check/pull/869), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - `restating-comment` also checks a `{/* ... */}` comment on its own line in JSX and TSX, so a score can go up
   ([#846](https://github.com/tisankanj/slop-check/pull/846), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala),
   [#856](https://github.com/tisankanj/slop-check/pull/856), [@omerdeb](https://github.com/omerdeb)).
