@@ -103,7 +103,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
-- Quotes in Ruby, Perl and Elixir regexes and Ruby character literals such as `?'` no longer hide trailing comments.
+- Quotes in Ruby, Perl and Elixir regexes and Ruby character literals such as `?'` no longer hide trailing comments
+  ([#877](https://github.com/tisankanj/slop-check/pull/877), [@AlaaanQiang](https://github.com/AlaaanQiang)).
 - `empty-catch` allows an expected exception in a Java or PHP test: the variable is named `expected`, or the line above
   calls `fail()`
   ([#875](https://github.com/tisankanj/slop-check/pull/875), [@binaryguru101](https://github.com/binaryguru101)).
