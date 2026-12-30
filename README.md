@@ -141,6 +141,7 @@ on the [GitHub Marketplace](https://github.com/marketplace/actions/slop-check).
 | `config` | empty | Path inside the repository to a config file to read instead of `.slopcheckrc.json`, with the same meaning as `--config`. Relative paths are read from `working-directory`. A missing file or a path outside the repository fails the job. Needs v1.11.0 or later. |
 | `sarif-file` | empty | Write the results as a SARIF report to this path, for [code scanning](#github-code-scanning-sarif). The path is relative to the workspace, not to `working-directory`, and its folder must exist. A path outside the workspace fails the job. Notebook findings are not in the report. Needs v1.8.0 or later. |
 | `comment` | `true` | Post one PR comment and update it on every push. Use `on-findings` to skip creating a comment on clean PRs while updating earlier reports, or `false` to disable comments. Takes `true`, `false` or `on-findings`, in any case; any other value fails the job. |
+| `stats` | `false` | Show the `--stats` tables by rule and file in the log, job summary and PR comment instead of individual findings. Annotations, outputs and limits do not change. Takes `true` or `false`, in any case; any other value fails the job. Needs v1.12.0 or later. |
 | `annotations` | `true` | Show up to 8 high findings as errors, 10 medium as warnings and 10 low as notices on the diff. Notebook findings get no annotation. The log reports any truncation. Only `max-score` and `fail-on` can fail the step for findings. Takes `true` or `false`, in any case; any other value fails the job. |
 | `pull-request-text` | `false` | Check the pull request title and description with the commit message rules. Lines inside code fences and HTML comments are skipped. `paths` does not limit it. Takes `true` or `false`, in any case; any other value fails the job. Needs v1.11.0 or later. |
 | `github-token` | `github.token` | Token used for the comment. |
@@ -238,6 +239,7 @@ posts nothing. A wrong input value stops the run before it reads the folder, so 
 | `edit-marker` | high | `<<<<<<< SEARCH`, `>>>>>>> REPLACE`, `*** Begin Patch`, `*** Update File: ` |
 | `source-code-fence` | high | Markdown backtick fence on the first or last non-blank line of a code file |
 | `chat-citation` | high | `:contentReference[oaicite:2]`, `【4†source】`, `turn0search3` <!-- slop-check-ignore chat-citation --> |
+| `chat-tracking-link` | high | Links carrying `?utm_source=chatgpt.com`, `openai`, `copilot.com` or `perplexity` <!-- slop-check-ignore chat-tracking-link --> |
 | `model-control-tag` | high | Standalone `<thinking>`, `</thinking>`, `<antArtifact ...>`, `</antArtifact>`, `</function_calls>`, `<\|im_start\|>`, `<\|im_end\|>`, `<\|endoftext\|>`, `<\|eot_id\|>` |
 | `placeholder-test` | medium | `expect(true).toBe(true)`, `it('...', () => {})`, `assert True`, `assertTrue(true)`, `assert!(true)`, `XCTAssertTrue(true)` |
 | `catch-rethrow` | medium | A catch block that only rethrows |
@@ -246,6 +248,7 @@ posts nothing. A wrong input value stops the run before it reads the folder, so 
 | `lint-escape` | low | Bare `eslint-disable`, `# noqa`, `# flake8: noqa`, `# ruff: noqa`, `# pylint: disable=all`, `//nolint`, `@SuppressWarnings("all")`, `@Suppress("ALL")`, `#pragma warning disable`, `# rubocop:disable all`, `// swiftlint:disable all`, `# mypy: ignore-errors`, `#![allow(warnings)]`, `#[allow(clippy::all)]`, `phpcs:disable`, `@phpstan-ignore-line` |
 | `change-history-comment` | medium | `// Updated to use ...`, `// Added error handling` |
 | `pointer-comment` | medium | `// <-- add this line`, `# <-- CHANGED`, `// ← fixed`, `// 👈 new` |
+| `filepath-comment` | medium | `// filepath: src/cart/total.js`, `# filepath: app/models/cart.py` |
 | `narration-comment` | medium | `// Let me ...`, `// I've added ...`, `// As requested` |
 | `chat-reply-markdown` | medium | `Certainly! Here is the updated README:`, `I hope this helps!` in a Markdown line, outside code fences |
 | `sandbox-path` | medium | `sandbox:/mnt/data/report.csv`, `'/mnt/data/report.csv'`, `'/mnt/user-data/outputs/...'` <!-- slop-check-ignore sandbox-path --> |
@@ -501,7 +504,7 @@ When a recorded finding is fixed, its entry stays in the file and would hide the
 same line if it came back. The report counts such entries (`1 baseline entry no
 longer matches.`), and `--json` has the number in `staleBaseline`. Run
 `--update-baseline` to remove them. The count does not change the score or the
-exit code. A run with `--path`, `--ignore` or `--rule` does not show it.
+exit code. A run with `--path`, `--ignore`, `--rule` or `--skip-rule` does not show it.
 
 Both flags need `--all`, since a diff cannot tell an old copy of a line from a
 new one. Use the same `--path` and `--ignore` values for both runs. Running
@@ -817,6 +820,10 @@ run more than one. The rule runs even when it is off by default (such as `em-das
 rule id exits `2`, and so does `--rule` with `--update-baseline`, `--report-unused-ignores`, `--list-rules`,
 `--explain` or `--init`.
 Needs v1.10.0 or later.
+
+`--skip-rule <id>` turns off that rule for this run, even when `.slopcheckrc.json` or `overrides` turns it on. Repeat
+it to skip more than one. An unknown rule id exits `2`, and so does `--skip-rule` with `--update-baseline`,
+`--report-unused-ignores`, `--list-rules`, `--explain` or `--init`. Needs v1.12.0 or later.
 
 `--print-config <path>` answers why a file is or is not checked. It prints the first reason that leaves the
 file out, such as the `ignore` pattern and the config file it is in, or every rule with its setting and the part

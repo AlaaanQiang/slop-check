@@ -2493,3 +2493,73 @@ describe('model-control-tag', () => {
     assert.deepEqual(findings('src/a.py', ['<|im_end|>'], undefined, false), [1]);
   });
 });
+
+describe('chat-tracking-link', () => {
+  test('flags chat tool utm_source tracking parameters in code, Markdown and comments', () => {
+    for (const [path, line] of [
+      ['README.md', 'See [the guide](https://nodejs.org/api/fs.html?utm_source=chatgpt.com).'],
+      ['a.js', '// https://developer.mozilla.org/docs/Web/API?utm_source=openai'],
+      ['a.md', 'https://example.org/docs?foo=1&utm_source=perplexity&bar=2'],
+      ['notes.txt', 'https://example.org/page?utm_source=copilot.com#top'],
+      ['page.html', '<!-- https://example.org/page?utm_source=chatgpt.com -->'],
+      ['a.js', 'const url = `https://example.org/page?utm_source=chatgpt.com`;'],
+      ['a.jsx', '<a>https://example.org/page?utm_source=openai</a>'],
+      ['a.md', '**https://example.org/page?utm_source=openai**'],
+      ['a.md', 'https://example.org/page?a=1&amp;utm_source=openai'],
+      ['a.md', 'Read https://example.org/page?utm_source=openai.'],
+    ]) {
+      assertFlags('chat-tracking-link', path, line);
+    }
+  });
+  test('does not flag other utm_source values, partial matches, tests, fixtures or HTML page text', () => {
+    for (const [path, line] of [
+      ['b.md', 'See [the guide](https://example.org/fs?utm_source=newsletter).'],
+      ['b.md', 'https://example.org/fs?utm_source=openai-blog'],
+      ['b.md', 'https://example.org/fs?utm_source=perplexityai'],
+      ['b.md', 'https://example.org/fs?utm_source=chatgpt.com.example'],
+      ['b.md', 'Count visits with `?utm_source=chatgpt.com` in the address.'],
+      ['test/a.js', '// https://example.org/fs?utm_source=chatgpt.com'],
+      ['test/fixtures/a.md', 'https://example.org/fs?utm_source=openai'],
+      ['page.html', '<a href="https://example.org/fs?utm_source=chatgpt.com">link</a>'],
+    ]) {
+      assertClean('chat-tracking-link', path, line);
+    }
+  });
+});
+
+describe('filepath-comment', () => {
+  test('flags pasted lowercase filepath header comments', () => {
+    for (const [path, line] of [
+      ['a.js', '// filepath: src/cart/total.js'],
+      ['b.py', '# filepath: app/models/cart.py'],
+      ['c.ts', '/* filepath: ./a.ts */'],
+    ]) {
+      assertFlags('filepath-comment', path, line);
+    }
+  });
+  test('does not flag sentences, mixed-case docs, extensionless paths or fixtures', () => {
+    for (const [path, line] of [
+      ['c.js', '// The filepath: option is read from argv.'],
+      ['c.go', '// FilePath: src/cart/total.go'],
+      ['c.js', '// filepath: src/cart'],
+      ['c.js', '// filepath: src/cart/total.js handles totals'],
+      ['test/fixtures/a.js', '// filepath: src/cart/total.js'],
+    ]) {
+      assertClean('filepath-comment', path, line);
+    }
+  });
+});
+
+test('placeholder-code flags "the rest of", "your existing", "more code" and trailing ellipsis stubs (#679)', () => {
+  for (const line of [
+    '// ... the rest of the component',
+    '// ... your existing code',
+    '// ... more code here',
+    '// Rest of your code...',
+    '// ... rest of the component',
+  ]) {
+    assertFlags('placeholder-code', 'a.js', line);
+  }
+  assertClean('placeholder-code', 'a.js', '// The rest of your code runs after login');
+  assertClean('placeholder-code', 'a.js', '// More code lives in helpers.js');
+});

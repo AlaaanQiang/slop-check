@@ -45,6 +45,7 @@ Options:
   --ignore <glob>          skip paths matching glob (repeatable)
   --path <path>            check only this file or folder, or a glob (repeatable)
   --rule <id>              run only this rule, ignoring config and overrides (repeatable)
+  --skip-rule <id>         turn off this rule, ignoring config and overrides (repeatable)
   --list-rules             print every rule with its weight and status (supports --json)
   --print-config <path>    say whether a file is checked, or why not, and which rules are on for it
   --init                   create a starter .slopcheckrc.json in the repository root
@@ -81,6 +82,7 @@ const OPTIONS = {
   ignore: { type: 'string', multiple: true },
   path: { type: 'string', multiple: true },
   rule: { type: 'string', multiple: true },
+  'skip-rule': { type: 'string', multiple: true },
   'print-config': { type: 'string' },
   init: { type: 'boolean' },
   'list-rules': { type: 'boolean' },
@@ -233,7 +235,7 @@ function parseMaxScore(value) {
   return number;
 }
 
-const VALUE_OPTIONS = new Set(['--max-score', '--config', '--ignore', '--rule', '--fail-on', '--baseline', '--update-baseline', '--output', '--stdin-filename', '--print-config']);
+const VALUE_OPTIONS = new Set(['--max-score', '--config', '--ignore', '--rule', '--skip-rule', '--fail-on', '--baseline', '--update-baseline', '--output', '--stdin-filename', '--print-config']);
 
 // `--commit-msg` takes the file as a positional so pre-commit can run
 // `slop-check --commit-msg <user-args...> <file>`, while still allowing
@@ -368,6 +370,9 @@ function main() {
   if (flags.rule && runsNoCheck) {
     throw new SlopCheckError('--rule only works with a check, not with --init, --list-rules or --explain');
   }
+  if (flags['skip-rule'] && runsNoCheck) {
+    throw new SlopCheckError('--skip-rule only works with a check, not with --init, --list-rules or --explain');
+  }
   if (flags.output !== undefined && runsNoCheck) {
     throw new SlopCheckError('--output only works with a check, not with --init, --list-rules or --explain');
   }
@@ -438,6 +443,9 @@ function main() {
   if (flags.rule && flags['report-unused-ignores']) {
     throw new SlopCheckError('--rule cannot be used with --report-unused-ignores, which needs every rule');
   }
+  if (flags['skip-rule'] && flags['report-unused-ignores']) {
+    throw new SlopCheckError('--skip-rule cannot be used with --report-unused-ignores, which needs every rule');
+  }
   if (flags['report-unused-ignores'] && !flags.all) {
     throw new SlopCheckError('--report-unused-ignores only works with --all');
   }
@@ -446,6 +454,9 @@ function main() {
   }
   if (flags.rule && flags['update-baseline'] !== undefined) {
     throw new SlopCheckError('--rule cannot be used with --update-baseline');
+  }
+  if (flags['skip-rule'] && flags['update-baseline'] !== undefined) {
+    throw new SlopCheckError('--skip-rule cannot be used with --update-baseline');
   }
   let commitMsgFile = null;
   if (flags['commit-msg']) {
@@ -503,6 +514,10 @@ function main() {
   const flagRules = parseRules(flags.rule, config);
   if (flagRules) {
     config.onlyRules = flagRules;
+  }
+  const skippedRules = parseRules(flags['skip-rule'], config);
+  if (skippedRules) {
+    config.skipRules = skippedRules;
   }
 
   let mode = 'branch';

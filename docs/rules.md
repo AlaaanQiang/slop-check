@@ -147,8 +147,9 @@ it('empties the cart', checkEmptyCart);
 
 High. On by default.
 
-Catches comments such as `// ... existing code ...`, `// ... rest of the code`,
-`// ... (rest of the code remains the same)`, `// Rest of the code remains unchanged`,
+Catches comments such as `// ... existing code ...`, `// ... your existing code`,
+`// ... more code here`, `// ... rest of the code`, `// ... the rest of the component`,
+`// Rest of your code...`, `// ... (rest of the code remains the same)`, `// Rest of the code remains unchanged`,
 `// [existing code]`, `// ... keep the rest as is`, `// TODO: implement`,
 `// your code here` and `# implementation goes here`. Also catches Kotlin `TODO()`
 stubs (in `.kt` and `.kts` files), C# `throw new NotImplementedException()`
@@ -256,6 +257,22 @@ Why: these markers mean nothing outside the chat, no person types them, and they
 ```text
 Bad:  Node 20 is supported :contentReference[oaicite:2]{index=2}.
 Good: Node 20 is supported.
+```
+
+## chat-tracking-link
+
+High. On by default. Skips test files and fixtures. Reads code, Markdown, text files and commit messages; in HTML, Vue, Svelte and Astro files it reads script and style blocks and comments, not the page text.
+
+Catches links carrying a `utm_source` query parameter equal to `chatgpt.com`, `openai`, `copilot.com` or `perplexity` (after `?` or `&`, whole value only). Other `utm_source` values stay quiet, and so does the tag without a link, as in `?utm_source=openai`.
+
+Why: chat tools append these tracking tags to links they generate; leaving them in docs or comments exposes an unedited paste and pollutes documentation URLs.
+
+```markdown
+<!-- Bad (README.md) -->
+See [the guide](https://nodejs.org/api/fs.html?utm_source=chatgpt.com).
+
+<!-- Good (README.md) -->
+See [the guide](https://nodejs.org/api/fs.html).
 ```
 
 ## model-control-tag
@@ -576,6 +593,23 @@ app.use(cors());
 ```
 
 Not flagged: arrows used for data flow or direction, such as `// request <- response` or `# <- moves the cursor left`.
+
+## filepath-comment
+
+Medium. On by default. Skips fixtures.
+
+Catches a comment whose whole text is lower-case `filepath:` followed by a single path with a file extension. Sentences that mention `filepath:` and mixed-case Go-style docs such as `// FilePath: The file path` stay quiet.
+
+Why: chat tools head their code blocks with `// filepath: ...`. Once pasted into the file, the line repeats the filename and goes stale on the first rename.
+
+```js
+// Bad
+// filepath: src/cart/total.js
+export const total = 0;
+
+// Good
+export const total = 0;
+```
 
 ## narration-comment
 

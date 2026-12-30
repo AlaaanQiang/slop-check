@@ -44,6 +44,7 @@ function readInputs(env) {
   const comment = (env.INPUT_COMMENT || '').trim().toLowerCase();
   const maxScoreText = (env['INPUT_MAX-SCORE'] || '').trim();
   const pullRequestText = (env['INPUT_PULL-REQUEST-TEXT'] || '').trim().toLowerCase();
+  const stats = (env.INPUT_STATS || '').trim().toLowerCase();
   return {
     // Number('0x1e') is 30 and Number('1e1') is 10, so only digits count. An
     // empty input leaves the choice of limit to the project configuration.
@@ -51,6 +52,7 @@ function readInputs(env) {
     failOn: (env['INPUT_FAIL-ON'] || '').trim().toLowerCase() || null,
     comment: comment === 'on-findings' ? comment : parseBooleanInput(comment),
     annotations: parseBooleanInput(env.INPUT_ANNOTATIONS),
+    stats: stats === '' ? false : parseBooleanInput(stats),
     pullRequestText: pullRequestText === '' ? false : parseBooleanInput(pullRequestText),
     workingDirectory: (env['INPUT_WORKING-DIRECTORY'] || '').trim(),
     baseline: (env.INPUT_BASELINE || '').trim(),
@@ -641,6 +643,9 @@ export async function runAction({ env, fetchFn, cwd, sleep = defaultSleep }) {
     if (inputs.annotations === null) {
       throw new SlopCheckError('annotations must be true or false');
     }
+    if (inputs.stats === null) {
+      throw new SlopCheckError('stats must be true or false');
+    }
     if (inputs.pullRequestText === null) {
       throw new SlopCheckError('pull-request-text must be true or false');
     }
@@ -748,7 +753,7 @@ export async function runAction({ env, fetchFn, cwd, sleep = defaultSleep }) {
   if (inputs.paths.length > 0 && result.files === 0) {
     process.stdout.write('slop-check: paths selected no files to check\n');
   }
-  writeLog(formatText(result, { color: false, allHint: false }));
+  writeLog(formatText(result, { color: false, allHint: false, stats: inputs.stats }));
   if (configChanged) {
     process.stdout.write('::warning::slop-check: This pull request changes the slop-check config.\n');
   }
@@ -776,7 +781,7 @@ export async function runAction({ env, fetchFn, cwd, sleep = defaultSleep }) {
   const marker = commentMarker(folder, inputs.paths, inputs.config);
   const reportOptions = {
     marker, docsUrl: docsUrl(), fullReport: 'in the job log',
-    maxScore, scoreLimitHit, failOn, failOnHit, configChanged, linkBase,
+    maxScore, scoreLimitHit, failOn, failOnHit, configChanged, linkBase, stats: inputs.stats,
   };
   if (env.GITHUB_STEP_SUMMARY) {
     appendFileSync(env.GITHUB_STEP_SUMMARY, formatMarkdown(result, { ...reportOptions, maxBytes: MAX_STEP_SUMMARY_BYTES }));

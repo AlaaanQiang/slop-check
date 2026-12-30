@@ -199,6 +199,15 @@
           ],
           "description": "Citation marker pasted from a chat."
         },
+        "chat-tracking-link": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off",
+            "warn"
+          ],
+          "description": "Remove the chat tool tracking tag from the link."
+        },
         "model-control-tag": {
           "type": "string",
           "enum": [
@@ -270,6 +279,15 @@
             "warn"
           ],
           "description": "Remove the pointer comment marking an edit from a chat answer."
+        },
+        "filepath-comment": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off",
+            "warn"
+          ],
+          "description": "Remove the pasted filepath header comment."
         },
         "narration-comment": {
           "type": "string",

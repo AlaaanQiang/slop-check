@@ -418,6 +418,25 @@ test('the summary byte budget includes Markdown wrappers and fences', () => {
   assert.match(md, /findings not shown/);
 });
 
+test('Markdown statistics stay fenced and within both limits', () => {
+  const result = {
+    ...RESULT, findings: Array.from({ length: 10 }, (_, i) => ({ ...RESULT.findings[0], file: `src/${'界'.repeat(7000)}${i}.js` })),
+  };
+  const options = { stats: true, linkBase: 'https://example.org/blob/main/' };
+  const comment = formatMarkdown(result, options);
+  const summary = formatMarkdown(result, { ...options, maxBytes: 1000 });
+  for (const text of [comment, summary]) {
+    assert.match(text, /```text/);
+    assert.match(text, /report cut short/);
+    assert.match(text, /10 high, 0 medium, 0 low/);
+    assert.doesNotMatch(text, /example\.org\/blob\/main\//);
+    assert.match(text, /^Rule\s+Findings\s+Files$/m);
+    assert.match(text, /^File\s+Findings\s+Points$/m);
+  }
+  assert.ok(comment.length < 65536);
+  assert.ok(Buffer.byteLength(summary) <= 1000);
+});
+
 test('markdown report matches action summary structure and supports optional marker (#282)', () => {
   const md = formatMarkdown(RESULT, { version: '1.5.0' });
   assert.match(md, /^### Slop score: 7\/100 \(Mostly human\)\n\n```text\n/);

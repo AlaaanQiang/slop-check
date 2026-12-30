@@ -7,6 +7,17 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- The Action accepts `stats: true` to show the two tables of `--stats`, by rule and by file, in the log, the job
+  summary and the comment. Annotations, outputs and limits stay the same
+  ([#866](https://github.com/tisankanj/slop-check/pull/866), [@9jaDevo](https://github.com/9jaDevo)).
+- New option `--skip-rule <id>` turns a rule off for one run, also when the config turns it on
+  ([#865](https://github.com/tisankanj/slop-check/pull/865), [@omerdeb](https://github.com/omerdeb)).
+- New rule `filepath-comment` flags a comment that is only `filepath:` and a path, such as
+  `// filepath: src/cart/total.js`, so a score can go up
+  ([#863](https://github.com/tisankanj/slop-check/pull/863), [@omerdeb](https://github.com/omerdeb)).
+- New rule `chat-tracking-link` flags a link that carries the tracking tag of a chat tool, such as
+  `?utm_source=chatgpt.com`, so a score can go up
+  ([#860](https://github.com/tisankanj/slop-check/pull/860), [@omerdeb](https://github.com/omerdeb)).
 - `secret-fallback` flags a default such as `${POSTGRES_PASSWORD:-postgres}` in shell scripts, YAML files and
   Dockerfiles, so a score can go up. An empty default, `:?` and a default from another variable stay clean
   ([#850](https://github.com/tisankanj/slop-check/pull/850), [@omerdeb](https://github.com/omerdeb)).
@@ -90,6 +101,12 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
+- `placeholder-code` flags stubs worded `... the rest of`, `... your existing code`, `... more code` and
+  `Rest of your code...`, so a score can go up
+  ([#864](https://github.com/tisankanj/slop-check/pull/864), [@omerdeb](https://github.com/omerdeb)).
+- Java, Kotlin, Scala and Groovy packages named `test`, `spec` or `e2e` under `src/main` are checked as product code,
+  so a score can go up
+  ([#861](https://github.com/tisankanj/slop-check/pull/861), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala)).
 - While you finish a merge, `--staged` scores only the lines that your resolution added. Lines from either branch no
   longer count
   ([#855](https://github.com/tisankanj/slop-check/pull/855), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).

@@ -394,15 +394,19 @@ function hasHomePath(ctx) {
   return false;
 }
 
+// The tag must follow a link, so `?utm_source=openai` on its own stays quiet. The value must be whole,
+// so `openai-blog` and `chatgpt.com.example` do not count.
+const CHAT_TRACKING_TAG = /[^\s`'"(](?:[?&]|&amp;)utm_source=(?:chatgpt\.com|openai|copilot\.com|perplexity)(?![\w%+-]|\.[\w-])/i;
+
 const PLACEHOLDER_CODE = [
-  /^(?:\.{3}|…)\s*[([]?\s*(?:rest of|keep (?:the )?rest)\b/i,
-  /^(?:\.{3}|…)\s*[([]?\s*(?:existing|remaining|other|previous|unchanged)\s+(?:code|methods?|functions?|fields?|properties|props|imports?|exports?|styles?|routes?|handlers?|tests?|cases?|steps?|items?|options?|config|configuration|setup|logic|implementation|helpers?|components?|modules?|classes?|types?|interfaces?|endpoints?|rules?|lines?|statements?|checks?|validators?|middleware|hooks?|reducers?|actions?|selectors?|columns?|rows?|tables?|queries|schemas?|models?|views?|templates?|blocks?|sections?|branches?|args?|arguments?|params?|parameters?|vars?|variables?|constants?|definitions?|declarations?|members?|attributes?|entries|values?|keys?|elements?|nodes?|tokens?|patterns?|callbacks?|listeners?|events?|commands?|tasks?|jobs?|stages?|targets?|deps|dependencies|plugins?|presets?|scripts?|files?|paths?|headers?|body|content|markup|html|css|jsx|tsx|stuff)(?:,?\s*[([]?(?:(?:remains?|stays?|is|are|goes)\s+)?(?:the same|unchanged|as[- ]is|here|above|below))?\s*[)\]]?\s*(?:\.{1,3}|…)?$/i,
+  /^(?:\.{3}|…)\s*[([]?\s*(?:(?:the\s+)?rest of|keep (?:the )?rest)\b/i,
+  /^(?:\.{3}|…)\s*[([]?\s*(?:(?:your|the)\s+)?(?:existing|remaining|other|previous|unchanged|more)\s+(?:code|methods?|functions?|fields?|properties|props|imports?|exports?|styles?|routes?|handlers?|tests?|cases?|steps?|items?|options?|config|configuration|setup|logic|implementation|helpers?|components?|modules?|classes?|types?|interfaces?|endpoints?|rules?|lines?|statements?|checks?|validators?|middleware|hooks?|reducers?|actions?|selectors?|columns?|rows?|tables?|queries|schemas?|models?|views?|templates?|blocks?|sections?|branches?|args?|arguments?|params?|parameters?|vars?|variables?|constants?|definitions?|declarations?|members?|attributes?|entries|values?|keys?|elements?|nodes?|tokens?|patterns?|callbacks?|listeners?|events?|commands?|tasks?|jobs?|stages?|targets?|deps|dependencies|plugins?|presets?|scripts?|files?|paths?|headers?|body|content|markup|html|css|jsx|tsx|stuff)(?:,?\s*[([]?(?:(?:remains?|stays?|is|are|goes)\s+)?(?:the same|unchanged|as[- ]is|here|above|below))?\s*[)\]]?\s*(?:\.{1,3}|…)?$/i,
   // Only the word, as in "... unchanged", or a note between two ellipses, as in "... existing user code ...".
   /^(?:\.{3}|…)\s*[([]?\s*(?:existing|unchanged)\s*[)\]]?$/i,
   /^(?:\.{3}|…)\s*[([]?\s*(?:existing|remaining|other|previous|unchanged)\b[^.…]{0,60}(?:\.{3}|…)\s*[)\]]?$/i,
   // The same leftover worded as a sentence or a bracketed tag (#36). The sentence must end
-  // after "the same" or "unchanged", so "rest of the code runs after login" stays quiet.
-  /^(?:the\s+)?rest of (?:the|this|your)\s+(?:code|file|component|function|implementation|class|module|method|logic|body|script|page|template)\s+(?:remains|stays|is|are)\s+(?:the same|unchanged|as[- ]is|as before)\s*[.)]?$/i,
+  // after "the same" or "unchanged", or end with an ellipsis, so "rest of the code runs after login" stays quiet.
+  /^(?:the\s+)?rest of (?:the|this|your)\s+(?:code|file|component|function|implementation|class|module|method|logic|body|script|page|template)(?:\s+(?:remains|stays|is|are)\s+(?:the same|unchanged|as[- ]is|as before)\s*[.)]?|\s*(?:\.{3}|…))$/i,
   /^[([]\s*(?:(?:\.{3}|…)\s*)?(?:existing|previous|unchanged|other|remaining) code\s*(?:(?:\.{3}|…)\s*)?[)\]]$/i,
   /^todo:?\s*implement(?:\s+(?:this|me|it|here))?\s*\.?$/i,
   /\byour code (?:goes )?here\b/i,
@@ -1918,6 +1922,15 @@ export const RULES = [
     check: (ctx) => matchesAny(ctx.isMarkup ? ctx.comment ?? '' : ctx.text, CHAT_CITATIONS),
   },
   {
+    id: 'chat-tracking-link',
+    weight: HIGH,
+    defaultOn: true,
+    scope: 'line',
+    message: 'Remove the chat tool tracking tag from the link.',
+    appliesTo: (file) => !file.isTest && !file.isFixture,
+    check: (ctx) => CHAT_TRACKING_TAG.test(ctx.isMarkup ? ctx.comment ?? '' : ctx.text),
+  },
+  {
     id: 'model-control-tag',
     weight: HIGH,
     defaultOn: true,
@@ -2081,6 +2094,16 @@ export const RULES = [
     message: 'Remove the pointer comment marking an edit from a chat answer.',
     appliesTo: isCodeFile,
     check: (ctx) => ctx.comment !== null && !ctx.isDocstring && POINTER_COMMENT.test(ctx.comment),
+  },
+  {
+    id: 'filepath-comment',
+    weight: MEDIUM,
+    defaultOn: true,
+    scope: 'line',
+    message: 'Remove the pasted filepath header comment.',
+    appliesTo: (file) => isCodeFile(file) && !file.isFixture,
+    check: (ctx) => ctx.isCommentLine && ctx.comment !== null && !ctx.isDocstring
+      && /^filepath:\s+(?:[A-Za-z]:[\\/]|[.~]?[\\/])?[^\s:*?"<>|]+\.[A-Za-z][A-Za-z0-9]{0,9}$/.test(ctx.comment.trim()),
   },
   {
     id: 'narration-comment',
