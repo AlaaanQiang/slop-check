@@ -70,6 +70,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
   ([#822](https://github.com/tisankanj/slop-check/pull/822), [@jay23606](https://github.com/jay23606)).
 - `restating-comment` skips Sphinx `#:` documentation comments in Python files
   ([#821](https://github.com/tisankanj/slop-check/pull/821), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala)).
+- During a merge, `--staged` checks the resolution without scoring lines inherited from either parent
+  ([#855](https://github.com/tisankanj/slop-check/pull/855), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).
 - Dart, C, C++, Deno, Elixir and Pester test files are read as tests by their name, such as `cart_test.dart`,
   `cart_unittest.cc` and `Cart.Tests.ps1`
   ([#820](https://github.com/tisankanj/slop-check/pull/820), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala)).
