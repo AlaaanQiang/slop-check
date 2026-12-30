@@ -86,6 +86,7 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 ### Fixed
 
 - Java, Kotlin, Scala and Groovy package names under `src/main` no longer classify product code as test files.
+  ([#861](https://github.com/tisankanj/slop-check/pull/861), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala)).
 
 - A baseline keeps findings hidden after a file is renamed, when the old path is gone. A copy of a file is still
   reported. Run `--update-baseline` once to save the paths. An older baseline file still loads and matches by path
