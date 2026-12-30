@@ -593,6 +593,23 @@ app.use(cors());
 
 Not flagged: arrows used for data flow or direction, such as `// request <- response` or `# <- moves the cursor left`.
 
+## filepath-comment
+
+Medium. On by default. Skips fixtures.
+
+Catches a comment whose whole text is lower-case `filepath:` followed by a single path with a file extension. Sentences that mention `filepath:` and mixed-case Go-style docs such as `// FilePath: The file path` stay quiet.
+
+Why: chat tools head their code blocks with `// filepath: ...`. Once pasted into the file, the line repeats the filename and goes stale on the first rename.
+
+```js
+// Bad
+// filepath: src/cart/total.js
+export const total = 0;
+
+// Good
+export const total = 0;
+```
+
 ## narration-comment
 
 Medium. On by default.

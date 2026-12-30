@@ -7,6 +7,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- New rule `filepath-comment` flags a comment that is only `filepath:` and a path, such as
+  `// filepath: src/cart/total.js`, so a score can go up
+  ([#863](https://github.com/tisankanj/slop-check/pull/863), [@omerdeb](https://github.com/omerdeb)).
 - New rule `chat-tracking-link` flags a link that carries the tracking tag of a chat tool, such as
   `?utm_source=chatgpt.com`, so a score can go up
   ([#860](https://github.com/tisankanj/slop-check/pull/860), [@omerdeb](https://github.com/omerdeb)).
