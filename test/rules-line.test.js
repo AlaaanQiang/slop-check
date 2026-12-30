@@ -2586,3 +2586,27 @@ test('placeholder-code flags "the rest of", "your existing", "more code" and tra
   assertClean('placeholder-code', 'a.js', '// The rest of your code runs after login');
   assertClean('placeholder-code', 'a.js', '// More code lives in helpers.js');
 });
+
+test('expected exceptions in Java and PHP tests (#666)', () => {
+  for (const [path, name, fail] of [
+    ['src/test/java/CartTest.java', 'expected', 'fail();'],
+    ['tests/CartTest.php', '$expected', '$this->fail("no exception");'],
+  ]) {
+    const ordinary = '} catch (Exception ' + name.replace('expected', 'e') + ') {}';
+    assertClean('empty-catch', path, '} catch (Exception ' + name + ') {}');
+    assert.ok(!ruleIds(path, [fail, ordinary]).includes('empty-catch'));
+    assert.ok(ruleIds(path, ['// fail();', ordinary]).includes('empty-catch'));
+    assertFlags('empty-catch', path, ordinary);
+    assertFlags('empty-catch', path.replace('tests/', '').replace('src/test/java/', '').replace('CartTest', 'Cart'), ordinary);
+  }
+
+  const flagged = (path, above) => ruleIds(path, [above, '} catch (Exception $e) {}']).includes('empty-catch');
+  for (const call of ['static::fail("x");', 'Assert::fail("x");', '$this->fail("x"); // must throw']) {
+    assert.ok(!flagged('tests/CartTest.php', call), call);
+  }
+  assert.ok(!flagged('src/test/java/CartTest.java', 'org.junit.Assert.fail("x");'));
+  for (const call of ['cart.fail();', 'if (late) fail();', 'throwFail();']) {
+    assert.ok(flagged('src/test/java/CartTest.java', call), call);
+  }
+  assertFlags('empty-catch', 'src/test/java/CartTest.java', '} catch (Exception unexpected) {}');
+});

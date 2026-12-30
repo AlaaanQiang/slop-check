@@ -73,6 +73,9 @@ A comment immediately before or on an empty promise handler can explain a
 deliberate ignore. A handler that returns a fallback value, such as
 `() => null`, is also allowed.
 
+In a Java or PHP test, an empty catch is allowed when its variable is named `expected`
+or when the line above it calls `fail()`. Both say that the test expects the error.
+
 The promise check skips held receivers and results after an assignment,
 `return`, `yield` or an earlier arrow on the line. Calls inside an arrow
 callback and `.catch()` on a held promise can therefore pass silently.
