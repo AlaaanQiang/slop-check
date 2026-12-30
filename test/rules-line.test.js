@@ -1293,6 +1293,18 @@ describe('placeholder-value', () => {
 });
 
 describe('emoji-in-code', () => {
+  test('checks the log arguments, not nearby data or JSX text (#665)', () => {
+    assertClean('emoji-in-code', 'a.jsx', 'export const A = () => <button onClick={() => console.log("go")}>Launch 🚀</button>;');
+    assertClean('emoji-in-code', 'a.js', 'console.info(user.id); const icon = "🚀";');
+    assertClean('emoji-in-code', 'a.js', 'const icon = "🚀"; console.log(name(id), "(");');
+    assertClean('emoji-in-code', 'a.js', 'const sample = "console.log(🚀)";');
+    assertClean('emoji-in-code', 'a.js', 'console.log("go"); // launch 🚀');
+    assertClean('emoji-in-code', 'a.rb', 'puts "ready"; icon = "🚀"');
+    assertClean('emoji-in-code', 'a.php', 'echo "ready"; $icon = "🚀";');
+    assertFlags('emoji-in-code', 'a.js', 'console.log("go"); console.warn(format(id), ") 🚀");');
+    assertFlags('emoji-in-code', 'a.rb', 'puts "ready; 🚀"');
+    assertFlags('emoji-in-code', 'a.php', 'echo "ready; 🚀";');
+  });
   test('distinguishes text symbols from emoji presentation in comments and logs', () => {
     assertClean('emoji-in-code', 'a.go', '// ↔ both directions');
     assertClean('emoji-in-code', 'a.java', '// ▶ start of the request path');

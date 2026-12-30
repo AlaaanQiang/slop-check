@@ -103,6 +103,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
+- `emoji-in-code` looks only inside the log call. An emoji in JSX text or data on the same line no longer counts
+  ([#873](https://github.com/tisankanj/slop-check/pull/873), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - `change-history-comment` leaves a source credit such as `Modified from https://example.org/original` alone
   ([#869](https://github.com/tisankanj/slop-check/pull/869), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - `pull-request-text` skips the collapsed `<details>` blocks in a description from `renovate[bot]` or `dependabot[bot]`,

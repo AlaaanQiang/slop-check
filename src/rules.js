@@ -1019,15 +1019,52 @@ function isWrappedSecretFallback(ctx) {
 // Text symbols count only when explicitly followed by the emoji variation selector.
 const EMOJI = /(?:\p{Emoji_Presentation}|\p{Emoji}\uFE0F)/u;
 const EMOJI_AT_START = new RegExp(`^${EMOJI.source}`, 'u');
-const LOG_CALL = /\b(?:console\.(?:log|info|warn|error|debug)\s*\(|(?:logger|logging|log)\.\w+\s*\(|Console\.Write(?:Line)?\s*\(|fmt\.Print\w*\s*\(|e?println!\s*\(|println\s*\(|print\s*\(|System\.out\.printf\s*\()/i;
+const LOG_CALL = /\b(?:console\.(?:log|info|warn|error|debug)\s*\(|(?:logger|logging|log)\.\w+\s*\(|Console\.Write(?:Line)?\s*\(|fmt\.Print\w*\s*\(|e?println!\s*\(|println\s*\(|print\s*\(|System\.out\.printf\s*\()/gi;
 // Ruby and PHP print without parentheses. `echo` counts only in PHP: a shell script talks to the
 // person who runs it, and there an emoji is not a log line.
 const LOG_STATEMENT_BY_EXTENSION = {
-  rb: /\b(?:puts(?:\s*\(|\s+['"`])|logger\.\w+\s+['"`])/,
-  php: /\b(?:echo(?:\s*\(|\s+['"`])|error_log\s*\()/i,
-  rs: /\b(?:trace|debug|info|warn|error)!\s*\(/,
-  go: /\bslog\.(?:Debug|Info|Warn|Error)(?:Context)?\s*\(/,
+  rb: /\b(?:puts(?:\s*\(|\s+['"`])|logger\.\w+\s+['"`])/g,
+  php: /\b(?:echo(?:\s*\(|\s+['"`])|error_log\s*\()/gi,
+  rs: /\b(?:trace|debug|info|warn|error)!\s*\(/g,
+  go: /\bslog\.(?:Debug|Info|Warn|Error)(?:Context)?\s*\(/g,
 };
+
+function logArgumentEnd(code, start, parenthesized) {
+  if (!parenthesized) {
+    const semicolon = code.indexOf(';', start);
+    return semicolon === -1 ? code.length : semicolon;
+  }
+  let depth = 1;
+  for (let i = start; i < code.length; i += 1) {
+    if (code[i] === '(') depth += 1;
+    if (code[i] === ')') depth -= 1;
+    if (depth === 0) return i;
+  }
+  return code.length;
+}
+
+// Match the original text for Ruby and PHP's opening quote, but use the masked
+// line to find the matching parenthesis or semicolon outside string literals.
+function hasLogEmoji(text, extension) {
+  const code = maskStrings(text);
+  const statement = LOG_STATEMENT_BY_EXTENSION[extension];
+  for (const pattern of statement ? [LOG_CALL, statement] : [LOG_CALL]) {
+    let checked = 0;
+    for (const match of text.matchAll(pattern)) {
+      if (match.index < checked || code[match.index] === ' ') {
+        continue;
+      }
+      const start = match.index + match[0].length;
+      const end = logArgumentEnd(code, start, match[0].endsWith('('));
+      if (EMOJI.test(text.slice(start, end))) {
+        return true;
+      }
+      checked = end;
+    }
+  }
+  return false;
+}
+
 const CONFIG_EXTENSIONS = ['yml', 'yaml', 'toml'];
 
 const BUZZWORDS = [
@@ -2223,8 +2260,11 @@ export const RULES = [
       if (ctx.comment !== null && EMOJI_AT_START.test(ctx.comment)) {
         return true;
       }
-      const isLogCall = LOG_CALL.test(ctx.text) || LOG_STATEMENT_BY_EXTENSION[ctx.blockExtension || ctx.file.extension]?.test(ctx.text);
-      return !ctx.isCommentLine && isLogCall && EMOJI.test(ctx.text);
+      if (ctx.isCommentLine || !EMOJI.test(ctx.text)) {
+        return false;
+      }
+      const extension = ctx.blockExtension || ctx.file.extension;
+      return hasLogEmoji(stripTrailingComments(ctx.text, ctx.file.style, extension), extension);
     },
   },
   {
