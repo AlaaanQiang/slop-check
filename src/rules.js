@@ -1918,6 +1918,15 @@ export const RULES = [
     check: (ctx) => matchesAny(ctx.isMarkup ? ctx.comment ?? '' : ctx.text, CHAT_CITATIONS),
   },
   {
+    id: 'chat-tracking-link',
+    weight: HIGH,
+    defaultOn: true,
+    scope: 'line',
+    message: 'Remove the chat tool tracking tag from the link.',
+    appliesTo: (file) => !file.isTest && !file.isFixture,
+    check: (ctx) => /[?&]utm_source=(?:chatgpt\.com|openai|copilot\.com|perplexity)(?=$|[&#\s)'"\]>,;:]|\.(?![\w-]))/i.test(ctx.isMarkup ? ctx.comment ?? '' : ctx.text),
+  },
+  {
     id: 'model-control-tag',
     weight: HIGH,
     defaultOn: true,

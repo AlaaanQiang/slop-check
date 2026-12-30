@@ -7,6 +7,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- New rule `chat-tracking-link` flags a link that carries the tracking tag of a chat tool, such as
+  `?utm_source=chatgpt.com`, so a score can go up
+  ([#860](https://github.com/tisankanj/slop-check/pull/860), [@omerdeb](https://github.com/omerdeb)).
 - `secret-fallback` flags a default such as `${POSTGRES_PASSWORD:-postgres}` in shell scripts, YAML files and
   Dockerfiles, so a score can go up. An empty default, `:?` and a default from another variable stay clean
   ([#850](https://github.com/tisankanj/slop-check/pull/850), [@omerdeb](https://github.com/omerdeb)).

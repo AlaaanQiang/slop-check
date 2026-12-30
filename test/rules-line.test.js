@@ -2493,3 +2493,30 @@ describe('model-control-tag', () => {
     assert.deepEqual(findings('src/a.py', ['<|im_end|>'], undefined, false), [1]);
   });
 });
+
+describe('chat-tracking-link', () => {
+  test('flags chat tool utm_source tracking parameters in code, Markdown and comments', () => {
+    for (const [path, line] of [
+      ['README.md', 'See [the guide](https://nodejs.org/api/fs.html?utm_source=chatgpt.com).'],
+      ['a.js', '// https://developer.mozilla.org/docs/Web/API?utm_source=openai'],
+      ['a.md', 'https://example.org/docs?foo=1&utm_source=perplexity&bar=2'],
+      ['notes.txt', 'https://example.org/page?utm_source=copilot.com#top'],
+      ['page.html', '<!-- https://example.org/page?utm_source=chatgpt.com -->'],
+    ]) {
+      assertFlags('chat-tracking-link', path, line);
+    }
+  });
+  test('does not flag other utm_source values, partial matches, tests, fixtures or HTML page text', () => {
+    for (const [path, line] of [
+      ['b.md', 'See [the guide](https://example.org/fs?utm_source=newsletter).'],
+      ['b.md', 'https://example.org/fs?utm_source=openai-blog'],
+      ['b.md', 'https://example.org/fs?utm_source=perplexityai'],
+      ['b.md', 'https://example.org/fs?utm_source=chatgpt.com.example'],
+      ['test/a.js', '// https://example.org/fs?utm_source=chatgpt.com'],
+      ['test/fixtures/a.md', 'https://example.org/fs?utm_source=openai'],
+      ['page.html', '<a href="https://example.org/fs?utm_source=chatgpt.com">link</a>'],
+    ]) {
+      assertClean('chat-tracking-link', path, line);
+    }
+  });
+});
