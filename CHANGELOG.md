@@ -7,6 +7,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- `secret-fallback` checks `${NAME:-value}` and `${NAME-value}` defaults in shell scripts (`.sh`, `.bash`, `.zsh`),
+  YAML (`.yml`, `.yaml`) and Dockerfiles, skipping empty defaults, `:?`, variable/command substitutions and
+  single-quoted literals, so a score can go up.
 - New rule `model-control-tag` flags a line that is only a model control tag, such as `</thinking>` or `<|im_end|>`, so
   a score can go up. Strings, docstrings, code fences and paired `<thinking>` tags stay quiet
   ([#843](https://github.com/tisankanj/slop-check/pull/843), [@j-w-i](https://github.com/j-w-i)).
