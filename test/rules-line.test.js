@@ -2502,6 +2502,11 @@ describe('chat-tracking-link', () => {
       ['a.md', 'https://example.org/docs?foo=1&utm_source=perplexity&bar=2'],
       ['notes.txt', 'https://example.org/page?utm_source=copilot.com#top'],
       ['page.html', '<!-- https://example.org/page?utm_source=chatgpt.com -->'],
+      ['a.js', 'const url = `https://example.org/page?utm_source=chatgpt.com`;'],
+      ['a.jsx', '<a>https://example.org/page?utm_source=openai</a>'],
+      ['a.md', '**https://example.org/page?utm_source=openai**'],
+      ['a.md', 'https://example.org/page?a=1&amp;utm_source=openai'],
+      ['a.md', 'Read https://example.org/page?utm_source=openai.'],
     ]) {
       assertFlags('chat-tracking-link', path, line);
     }
@@ -2512,6 +2517,7 @@ describe('chat-tracking-link', () => {
       ['b.md', 'https://example.org/fs?utm_source=openai-blog'],
       ['b.md', 'https://example.org/fs?utm_source=perplexityai'],
       ['b.md', 'https://example.org/fs?utm_source=chatgpt.com.example'],
+      ['b.md', 'Count visits with `?utm_source=chatgpt.com` in the address.'],
       ['test/a.js', '// https://example.org/fs?utm_source=chatgpt.com'],
       ['test/fixtures/a.md', 'https://example.org/fs?utm_source=openai'],
       ['page.html', '<a href="https://example.org/fs?utm_source=chatgpt.com">link</a>'],
