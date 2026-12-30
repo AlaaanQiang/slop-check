@@ -7,6 +7,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- New option `--skip-rule <id>` turns off the named rule(s) for one run, overriding config and `overrides` without
+  marking baseline entries stale ([#865](https://github.com/tisankanj/slop-check/pull/865), [@omerdeb](https://github.com/omerdeb)).
 - `secret-fallback` flags a default such as `${POSTGRES_PASSWORD:-postgres}` in shell scripts, YAML files and
   Dockerfiles, so a score can go up. An empty default, `:?` and a default from another variable stay clean
   ([#850](https://github.com/tisankanj/slop-check/pull/850), [@omerdeb](https://github.com/omerdeb)).

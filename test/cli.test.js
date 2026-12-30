@@ -32,7 +32,7 @@ test('--version prints the package version', () => {
 test('--help lists every flag', () => {
   const { stdout, code } = run(tmpdir(), ['--help']);
   assert.equal(code, 0);
-  for (const flag of ['--staged', '--ignore-whitespace', '--all', '--baseline', '--update-baseline', '--report-unused-ignores', '--stdin', '--stdin-filename', '--commit-msg', '--quiet', '--stats', '--json', '--badge', '--format', '--output', '--max-score', '--fail-on', '--exit-zero', '--config', '--ignore', '--list-rules', '--init', '--print-config', '--explain', '--no-color', '--help', '--version', '--rule']) {
+  for (const flag of ['--staged', '--ignore-whitespace', '--all', '--baseline', '--update-baseline', '--report-unused-ignores', '--stdin', '--stdin-filename', '--commit-msg', '--quiet', '--stats', '--json', '--badge', '--format', '--output', '--max-score', '--fail-on', '--exit-zero', '--config', '--ignore', '--list-rules', '--init', '--print-config', '--explain', '--no-color', '--help', '--version', '--rule', '--skip-rule']) {
     assert.ok(stdout.includes(flag), flag);
   }
 });
@@ -1572,7 +1572,7 @@ test('a baseline run counts the entries that match no finding (#462)', (t) => {
   assert.match(scan().stdout, /2 baseline entries no longer match\. Run --update-baseline\./);
 
   // These runs leave files or rules out, so their entries only look stale.
-  for (const flags of [['--path', 'b.js'], ['--ignore', 'b.js'], ['--rule', 'em-dash']]) {
+  for (const flags of [['--path', 'b.js'], ['--ignore', 'b.js'], ['--rule', 'em-dash'], ['--skip-rule', 'debug-leftover']]) {
     assert.equal(stale(...flags), undefined, flags.join(' '));
     assert.doesNotMatch(scan(...flags).stdout, /no longer match/);
   }
@@ -1932,6 +1932,40 @@ test('--rule rejects unknown rule ids and --update-baseline with exit 2 (#381)',
     assert.match(stderr, /--rule only works with a check/);
   }
   assert.equal(run(dir, ['--all', '--report-unused-ignores', '--rule', 'empty-catch']).code, 2);
+});
+
+test('--skip-rule turns off named rules, overrides config and overrides, and rejects invalid uses (#664)', (t) => {
+  const dir = makeRepo(t);
+  writeFileSync(join(dir, '.slopcheckrc.json'), JSON.stringify({
+    rules: { 'debug-leftover': 'on' },
+    overrides: [{ files: ['src/**'], rules: { 'empty-catch': 'on' } }],
+  }));
+  mkdirSync(join(dir, 'src'), { recursive: true });
+  commitFile(dir, 'src/a.js', 'try {\n  run();\n} catch (e) {}\ndebugger;\n');
+
+  const skipOne = JSON.parse(run(dir, ['--all', '--json', '--skip-rule', 'debug-leftover']).stdout);
+  assert.deepEqual(skipOne.findings.map((f) => f.rule), ['empty-catch']);
+
+  const skipBoth = JSON.parse(run(dir, ['--all', '--json', '--skip-rule', 'debug-leftover', '--skip-rule', 'empty-catch']).stdout);
+  assert.deepEqual(skipBoth.findings, []);
+
+  const stagedDir = makeRepo(t);
+  writeFileSync(join(stagedDir, 'a.js'), 'debugger;\n');
+  git(stagedDir, 'add', 'a.js');
+  const staged = JSON.parse(run(stagedDir, ['--staged', '--json', '--skip-rule', 'debug-leftover']).stdout);
+  assert.deepEqual(staged.findings, []);
+
+  const unknown = run(dir, ['--all', '--skip-rule', 'nope']);
+  assert.equal(unknown.code, 2);
+  assert.match(unknown.stderr, /^slop-check: unknown rule "nope"/);
+
+  assert.equal(run(dir, ['--all', '--skip-rule', 'debug-leftover', '--update-baseline', 'base.json']).code, 2);
+  assert.equal(run(dir, ['--all', '--skip-rule', 'debug-leftover', '--report-unused-ignores']).code, 2);
+  for (const args of [['--list-rules'], ['--explain', 'buzzword'], ['--init']]) {
+    const res = run(dir, [...args, '--skip-rule', 'debug-leftover']);
+    assert.equal(res.code, 2, args[0]);
+    assert.match(res.stderr, /--skip-rule only works with a check/);
+  }
 });
 
 test('a rule set to "warn" reports findings without counting in score or gates (#283)', (t) => {

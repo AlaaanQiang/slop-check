@@ -501,7 +501,7 @@ When a recorded finding is fixed, its entry stays in the file and would hide the
 same line if it came back. The report counts such entries (`1 baseline entry no
 longer matches.`), and `--json` has the number in `staleBaseline`. Run
 `--update-baseline` to remove them. The count does not change the score or the
-exit code. A run with `--path`, `--ignore` or `--rule` does not show it.
+exit code. A run with `--path`, `--ignore`, `--rule` or `--skip-rule` does not show it.
 
 Both flags need `--all`, since a diff cannot tell an old copy of a line from a
 new one. Use the same `--path` and `--ignore` values for both runs. Running
@@ -817,6 +817,10 @@ run more than one. The rule runs even when it is off by default (such as `em-das
 rule id exits `2`, and so does `--rule` with `--update-baseline`, `--report-unused-ignores`, `--list-rules`,
 `--explain` or `--init`.
 Needs v1.10.0 or later.
+
+`--skip-rule <id>` turns off that rule for this run, even when `.slopcheckrc.json` or `overrides` turns it on. Repeat
+it to skip more than one. An unknown rule id exits `2`, and so does `--skip-rule` with `--update-baseline`,
+`--report-unused-ignores`, `--list-rules`, `--explain` or `--init`.
 
 `--print-config <path>` answers why a file is or is not checked. It prints the first reason that leaves the
 file out, such as the `ignore` pattern and the config file it is in, or every rule with its setting and the part

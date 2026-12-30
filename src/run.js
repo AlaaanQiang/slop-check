@@ -431,7 +431,7 @@ export function runCheck(options) {
     findings = baseline.hideRenamed(findings, (path) => checkedPaths.has(path) || existsSync(join(root, path)));
   }
   // An entry for a file or a rule this run left out looks stale and is not.
-  const checksAll = !hasPaths && !options.extraIgnores && !config.onlyRules && options.notebooks
+  const checksAll = !hasPaths && !options.extraIgnores && !config.onlyRules && !config.skipRules?.length && options.notebooks
     && !scanStats.skippedLarge && !scanStats.missing && notebookWarnings.length === 0;
   const score = scoreFindings(findings, addedLines);
   return {

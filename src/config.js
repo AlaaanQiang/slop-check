@@ -891,16 +891,18 @@ export function ruleSettings(config, path) {
       ? { value: rule.defaultOn ? 'on' : 'off', from: rule.custom ? 'customRules' : null }
       : { value, from: 'rules' });
   }
-  if (!path || config.onlyRules?.length) {
-    return settings;
+  if (path && !config.onlyRules?.length) {
+    for (const override of config.overrides || []) {
+      if (!override.files.some((pattern) => matchGlob(pattern, path))) {
+        continue;
+      }
+      for (const [id, value] of Object.entries(override.rules)) {
+        settings.set(id, { value, from: override });
+      }
+    }
   }
-  for (const override of config.overrides || []) {
-    if (!override.files.some((pattern) => matchGlob(pattern, path))) {
-      continue;
-    }
-    for (const [id, value] of Object.entries(override.rules)) {
-      settings.set(id, { value, from: override });
-    }
+  for (const id of config.skipRules || []) {
+    settings.set(id, { value: 'off', from: null });
   }
   return settings;
 }
