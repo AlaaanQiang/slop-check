@@ -717,9 +717,11 @@ export async function runAction({ env, fetchFn, cwd, sleep = defaultSleep }) {
       const customRules = customRulesOf(config);
       const enabled = enabledRules(config);
       const stats = { suppressed: 0 };
+      const authorLogin = String(event.pull_request.user?.login || '').toLowerCase();
+      const skipClosedDetails = authorLogin === 'renovate[bot]' || authorLogin === 'dependabot[bot]';
       const textFindings = [
         ...checkPullRequestText(event.pull_request.title, enabled, 'pull request title', stats, customRules),
-        ...checkPullRequestText(event.pull_request.body, enabled, 'pull request description', stats, customRules),
+        ...checkPullRequestText(event.pull_request.body, enabled, 'pull request description', stats, customRules, { skipClosedDetails }),
       ];
       result.suppressed = (result.suppressed ?? 0) + stats.suppressed;
       if (textFindings.length > 0) {

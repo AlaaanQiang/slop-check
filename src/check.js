@@ -1686,10 +1686,40 @@ export function checkCommit(commit, enabled, stats = null, customRules = []) {
   }), stats, knownIdsFor(customRules));
 }
 
+function stripClosedDetails(text) {
+  const tags = /(?<!`)<(\/?)details\b([^>]*)>/gi;
+  const open = [];
+  const hidden = [];
+  let match;
+  while ((match = tags.exec(text)) !== null) {
+    if (!match[1]) {
+      open.push({ start: match.index, closed: !/(?:^|\s)open(?:\s*=|\s*$)/i.test(match[2]) });
+    } else if (open.length > 0) {
+      const frame = open.pop();
+      if (frame.closed) {
+        hidden.push([frame.start, tags.lastIndex]);
+      }
+    }
+  }
+  if (hidden.length === 0) return text;
+  hidden.sort((a, b) => a[0] - b[0]);
+  let result = '';
+  let cursor = 0;
+  for (const [start, end] of hidden) {
+    if (start < cursor) {
+      if (end > cursor) cursor = end;
+      continue;
+    }
+    result += text.slice(cursor, start);
+    cursor = end;
+  }
+  return result + text.slice(cursor);
+}
+
 // Pull request titles and descriptions are checked like commit messages, so a quote and the title
 // in `Revert "..."` do not count. Lines inside code fences or HTML comments that templates use
 // are left out too (#390).
-function readPullRequestLines(text) {
+function readPullRequestLines(text, { skipClosedDetails = false } = {}) {
   const lines = String(text || '').split(/\r?\n/).map((text, index) => ({ number: index + 1, text }));
   const fenced = markdownFenceLines(lines);
   // A `<!--` right after a backtick is a word in inline code, not a comment. One that never ends
@@ -1697,11 +1727,12 @@ function readPullRequestLines(text) {
   const written = lines.filter((line) => !fenced.has(line.number))
     .map((line) => line.text).join('\n')
     .replace(/(?<!`)<!--[\s\S]*?-->|^ {0,3}<!--[\s\S]*/gm, '');
-  return readAuthoredLines(written);
+  const body = skipClosedDetails ? stripClosedDetails(written) : written;
+  return readAuthoredLines(body);
 }
 
-export function checkPullRequestText(text, enabled, heading, stats = null, customRules = []) {
-  return checkMessageLines(readPullRequestLines(text), commitRules(enabled, customRules), (rule) => ({
+export function checkPullRequestText(text, enabled, heading, stats = null, customRules = [], options = {}) {
+  return checkMessageLines(readPullRequestLines(text, options), commitRules(enabled, customRules), (rule) => ({
     rule: rule.id, weight: rule.weight, message: rule.message, heading, ...(rule.custom && { custom: true }),
   }), stats, knownIdsFor(customRules));
 }

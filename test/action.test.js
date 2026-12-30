@@ -1103,6 +1103,53 @@ test('pull-request-text skips buzzwords inside code fences and HTML comments (#3
   assert.doesNotMatch(summary, /pull request description/);
 });
 
+test('pull-request-text skips closed details blocks from dependency bots only (#686)', async (t) => {
+  const body = [
+    'Bump foo from 1.0.0 to 2.0.0.',
+    '',
+    '<details>',
+    '<summary>Release Notes</summary>',
+    '<details>',
+    '<summary>v2.0.0</summary>',
+    'A game-changer release that will supercharge your app.',
+    '</details>',
+    '</details>',
+  ].join('\n');
+
+  for (const login of ['renovate[bot]', 'dependabot[bot]']) {
+    const { repo, env, baseSha } = setup(t, { inputs: { INPUT_COMMENT: 'false', 'INPUT_PULL-REQUEST-TEXT': 'true', 'INPUT_MAX-SCORE': '0' } });
+    git(repo, 'reset', '-q', '--hard', 'main');
+    writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({
+      pull_request: { number: 7, base: { sha: baseSha }, user: { login }, title: 'chore(deps): bump foo', body },
+    }));
+    const { result } = await captureStdout(() => runAction({ env, fetchFn: fakeFetch([]).fetchFn, cwd: repo }));
+    assert.deepEqual(result, { score: 0, failed: false }, login);
+    assert.doesNotMatch(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /buzzword/, login);
+  }
+
+  for (const login of ['octocat', 'ai-agent[bot]']) {
+    const { repo, env, baseSha } = setup(t, { inputs: { INPUT_COMMENT: 'false', 'INPUT_PULL-REQUEST-TEXT': 'true', 'INPUT_MAX-SCORE': '0' } });
+    git(repo, 'reset', '-q', '--hard', 'main');
+    writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({
+      pull_request: { number: 7, base: { sha: baseSha }, user: { login }, title: 'chore(deps): bump foo', body },
+    }));
+    const { result } = await captureStdout(() => runAction({ env, fetchFn: fakeFetch([]).fetchFn, cwd: repo }));
+    assert.equal(result.failed, true, login);
+    assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /buzzword/, login);
+  }
+
+  // The code diff of a dependency bot PR is still checked.
+  const { repo, env, baseSha } = setup(t, { inputs: { INPUT_COMMENT: 'false', 'INPUT_PULL-REQUEST-TEXT': 'true', 'INPUT_MAX-SCORE': '0' } });
+  git(repo, 'reset', '-q', '--hard', 'main');
+  commitFile(repo, 'bot.js', 'debugger;\n');
+  writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({
+    pull_request: { number: 7, base: { sha: baseSha }, user: { login: 'renovate[bot]' }, title: 'chore(deps): bump foo', body },
+  }));
+  const { result } = await captureStdout(() => runAction({ env, fetchFn: fakeFetch([]).fetchFn, cwd: repo }));
+  assert.equal(result.failed, true);
+  assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /debug-leftover/);
+});
+
 test('pull-request-text respects warn-only rules and keeps the finding in the summary', async (t) => {
   const { repo, env, baseSha } = setup(t, { inputs: {
     INPUT_COMMENT: 'false', 'INPUT_PULL-REQUEST-TEXT': 'true', 'INPUT_MAX-SCORE': '0', 'INPUT_FAIL-ON': 'low',
