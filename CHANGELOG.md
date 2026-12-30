@@ -96,6 +96,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
+- `placeholder-code` flags stubs worded `... the rest of`, `... your existing code`, `... more code` and
+  `Rest of your code...`, so a score can go up
+  ([#864](https://github.com/tisankanj/slop-check/pull/864), [@omerdeb](https://github.com/omerdeb)).
 - Java, Kotlin, Scala and Groovy packages named `test`, `spec` or `e2e` under `src/main` are checked as product code,
   so a score can go up
   ([#861](https://github.com/tisankanj/slop-check/pull/861), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala)).

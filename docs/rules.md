@@ -147,8 +147,9 @@ it('empties the cart', checkEmptyCart);
 
 High. On by default.
 
-Catches comments such as `// ... existing code ...`, `// ... rest of the code`,
-`// ... (rest of the code remains the same)`, `// Rest of the code remains unchanged`,
+Catches comments such as `// ... existing code ...`, `// ... your existing code`,
+`// ... more code here`, `// ... rest of the code`, `// ... the rest of the component`,
+`// Rest of your code...`, `// ... (rest of the code remains the same)`, `// Rest of the code remains unchanged`,
 `// [existing code]`, `// ... keep the rest as is`, `// TODO: implement`,
 `// your code here` and `# implementation goes here`. Also catches Kotlin `TODO()`
 stubs (in `.kt` and `.kts` files), C# `throw new NotImplementedException()`
