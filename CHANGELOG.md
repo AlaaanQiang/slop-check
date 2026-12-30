@@ -65,7 +65,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
-- `restating-comment` checks standalone JSX and TSX comments before the following element.
+- `restating-comment` checks standalone JSX and TSX comments before the following element
+  ([#846](https://github.com/tisankanj/slop-check/pull/846), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala)).
 
 - `narration-comment` also flags chat text after a `Note:` label, so a score can go up. A human note after the label
   stays clean
