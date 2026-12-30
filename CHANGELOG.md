@@ -90,6 +90,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
+- `change-history-comment` keeps source credits such as `Modified from https://example.org/original`
+  ([#659](https://github.com/tisankanj/slop-check/issues/659), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - While you finish a merge, `--staged` scores only the lines that your resolution added. Lines from either branch no
   longer count
   ([#855](https://github.com/tisankanj/slop-check/pull/855), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).

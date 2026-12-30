@@ -541,7 +541,9 @@ Catches comments that start by describing the edit: `// Updated to use ...`,
 `// Changed from ...`, `// Added error handling`, `// Fixed the bug where ...`,
 `// New: ...`. `// Switched`, `// Moved` and `// Converted` count only together with
 what the edit is for (`// Converted to use ...`), because `// Converted to UTC before
-we compare` describes the value.
+we compare` describes the value. A source credit such as
+`// Modified from https://example.org/original` stays quiet when an HTTP or HTTPS
+URL follows `Modified from`, `Changed from` or `Replaced from` directly.
 
 Why: the next reader needs to know what the code does, not what it used to do.
 That history belongs in the commit message.
