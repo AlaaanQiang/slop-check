@@ -489,6 +489,65 @@ const DESTRUCTURED_SECRET_BINDING = new RegExp(
 // Most lines do not read the environment. This check first keeps the rule fast.
 const READS_ENVIRONMENT = /(?:process|Bun|import\.meta|Deno)\??\.env|environ|getenv|ENV|\b(?:env(?:\.str)?|config)\(/;
 const SECRET_FALLBACK_EXTENSIONS = ['js', 'jsx', 'mjs', 'cjs', 'ts', 'tsx', 'mts', 'cts', 'vue', 'svelte', 'astro', 'py', 'rb'];
+const SHELL_SECRET_FALLBACK_EXTENSIONS = ['sh', 'bash', 'zsh', 'yml', 'yaml', 'dockerfile', 'containerfile'];
+const SHELL_SECRET_FALLBACK = new RegExp(`\\$\\{${SECRET_NAME}:?-([^}\\s"'\`$]+|"[^"$` + '`' + `]+"|'[^']+')\\}`, 'g');
+
+function isDockerfilePath(path = '') {
+  const name = path.split(/[/\\]/).pop() || '';
+  return /^(?:Dockerfile|Containerfile)(?:\.|$)/i.test(name);
+}
+
+function isShellSecretFile(file) {
+  return SHELL_SECRET_FALLBACK_EXTENSIONS.includes(file.extension) || isDockerfilePath(file.path);
+}
+
+// Strips trailing `#` comments and skips single-quoted spans where `${...}` is literal text.
+function hasShellSecretFallback(text) {
+  if (!text.includes('${')) {
+    return false;
+  }
+  let expanded = '';
+  let quote = null;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (quote === "'") {
+      if (char === "'") {
+        quote = null;
+      }
+      continue;
+    }
+    if (char === '\\' && i + 1 < text.length) {
+      expanded += text.slice(i, i + 2);
+      i += 1;
+      continue;
+    }
+    if (quote === '"') {
+      if (char === '"') {
+        quote = null;
+      }
+      expanded += char;
+      continue;
+    }
+    if (char === '#') {
+      break;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      if (char === '"') {
+        expanded += char;
+      }
+      continue;
+    }
+    expanded += char;
+  }
+  for (const match of expanded.matchAll(SHELL_SECRET_FALLBACK)) {
+    const value = match[1].trim();
+    if (value && !value.startsWith('$') && !value.startsWith('`')) {
+      return true;
+    }
+  }
+  return false;
+}
 
 // False when `index` is in a comment or in the text of a string, so a message that only names the
 // code does not count. Code inside `${...}` or `#{...}` does. Scanning left to right keeps
@@ -683,6 +742,9 @@ function hasDestructuredSecretFallback(text, startsInString) {
 }
 
 function hasSecretFallback(ctx) {
+  if (isShellSecretFile(ctx.file)) {
+    return hasShellSecretFallback(ctx.text);
+  }
   if (!READS_ENVIRONMENT.test(ctx.text)) {
     return false;
   }
@@ -1805,7 +1867,7 @@ export const RULES = [
     defaultOn: true,
     scope: 'line',
     message: 'Secret with a public fallback. Stop when the variable is missing.',
-    appliesTo: (file) => SECRET_FALLBACK_EXTENSIONS.includes(file.extension) && !file.isTest && !file.isExample,
+    appliesTo: (file) => (SECRET_FALLBACK_EXTENSIONS.includes(file.extension) || isShellSecretFile(file)) && !file.isTest && !file.isExample,
     check: (ctx) => {
       if (['vue', 'svelte', 'astro'].includes(ctx.file.extension)
         && (ctx.isMarkup || !JAVASCRIPT_EXTENSIONS.includes(ctx.blockExtension))) {
