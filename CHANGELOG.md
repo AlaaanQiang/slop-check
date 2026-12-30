@@ -7,6 +7,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- The Action accepts `stats: true` to show the two tables of `--stats`, by rule and by file, in the log, the job
+  summary and the comment. Annotations, outputs and limits stay the same
+  ([#866](https://github.com/tisankanj/slop-check/pull/866), [@9jaDevo](https://github.com/9jaDevo)).
 - New option `--skip-rule <id>` turns a rule off for one run, also when the config turns it on
   ([#865](https://github.com/tisankanj/slop-check/pull/865), [@omerdeb](https://github.com/omerdeb)).
 - New rule `filepath-comment` flags a comment that is only `filepath:` and a path, such as

@@ -144,13 +144,14 @@ function summarize(findings) {
   };
 }
 
-function formatStats(findings) {
+function formatStats(findings, maxWidth = Infinity) {
   const { rules, files } = summarize(findings);
   // An override can warn in some files only, so the mark holds a count.
   const ruleNames = rules.map((row) => (row.warnings ? `${row.rule} [${row.warnings} warn]` : row.rule));
-  const width = Math.max(RULE_COLUMN, ...files.map((row) => row.file.length), ...ruleNames.map((name) => name.length));
+  const width = Math.min(maxWidth, Math.max(RULE_COLUMN, ...files.map((row) => row.file.length), ...ruleNames.map((name) => name.length)));
   function row(name, count, total) {
-    return `${name.padEnd(width)}  ${String(count).padStart(8)}  ${String(total).padStart(6)}`;
+    const label = name.length > width ? `${name.slice(0, width - 1)}…` : name;
+    return `${label.padEnd(width)}  ${String(count).padStart(8)}  ${String(total).padStart(6)}`;
   }
   const out = [row('Rule', 'Findings', 'Files')];
   rules.forEach((rule, index) => out.push(row(ruleNames[index], rule.findings, rule.files)));
@@ -586,6 +587,21 @@ function shortenReport(result, fullReport, {
   return lines.join('\n');
 }
 
+function shortenStatsReport(result, fullReport, { limit = MAX_REPORT_LENGTH, size = (text) => text.length } = {}) {
+  const lines = [scopeLine(result), '', countBySeverity(result.findings), ...reportNotes(result), ''];
+  const footer = `... report cut short; see the full report ${fullReport}.`;
+  let remaining = limit - size([...lines, footer].join('\n'));
+  // Keep complete table rows rather than switching back to individual findings.
+  for (const row of formatStats(result.findings, 80)) {
+    const rowSize = size(row) + 1;
+    if (rowSize > remaining) break;
+    lines.push(row);
+    remaining -= rowSize;
+  }
+  lines.push(footer);
+  return lines.join('\n');
+}
+
 function escapeLinkText(value) {
   return String(value)
     .replace(/[\r\n]+/g, ' ')
@@ -673,10 +689,11 @@ function renderMarkdown(result, text, options, fence) {
 export function formatMarkdown(result, options = {}) {
   const fullReport = options.fullReport ?? 'in the text output';
   // Links do not work inside a code block, so a report with links has no fence.
-  const rowFor = options.linkBase && result.findings.length > 0
+  const rowFor = !options.stats && options.linkBase && result.findings.length > 0
     ? (finding) => linkedFindingRow(finding, options.linkBase)
     : null;
-  const fullText = formatText(result, { color: false, allHint: false, badgeHint: false, rowFor });
+  const fullText = formatText(result, { color: false, allHint: false, badgeHint: false, rowFor, stats: options.stats });
+  const shorten = options.stats ? shortenStatsReport : shortenReport;
   const render = (text, fenceText = text) => renderMarkdown(result, text, options, rowFor ? '' : codeFence(fenceText));
   if (options.maxBytes !== undefined) {
     const full = render(fullText);
@@ -684,12 +701,17 @@ export function formatMarkdown(result, options = {}) {
     // The fence for the full text is at least as long as the shortened one.
     // Reserve its size and the other Markdown parts before selecting rows.
     const overhead = Buffer.byteLength(render('', fullText));
-    const text = shortenReport(result, fullReport, {
+    const text = shorten(result, fullReport, {
       limit: options.maxBytes - overhead, size: Buffer.byteLength, countOmitted: true, rowFor,
     });
     return render(text);
   }
 
-  const text = fullText.length > MAX_REPORT_LENGTH ? shortenReport(result, fullReport, { rowFor }) : fullText;
+  if (options.stats) {
+    const full = render(fullText);
+    if (full.length <= MAX_REPORT_LENGTH) return full;
+    return render(shorten(result, fullReport, { limit: MAX_REPORT_LENGTH - render('', fullText).length }));
+  }
+  const text = fullText.length > MAX_REPORT_LENGTH ? shorten(result, fullReport, { rowFor }) : fullText;
   return render(text);
 }

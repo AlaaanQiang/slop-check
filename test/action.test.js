@@ -230,6 +230,46 @@ test('the comment and job summary have no CLI badge hint (#491)', async (t) => {
   assert.ok(comment.includes('![slop score]'));
 });
 
+test('stats shows tables in the Action log, summary and comment without changing gates', async (t) => {
+  const { repo, env } = setup(t, { inputs: { INPUT_SCOPE: 'all', 'INPUT_MAX-SCORE': '0' } });
+  commitFile(repo, 'c.js', 'debugger;\n');
+  async function run(stats) {
+    writeFileSync(env.GITHUB_STEP_SUMMARY, '');
+    writeFileSync(env.GITHUB_OUTPUT, '');
+    const { calls, fetchFn } = fakeFetch([{ status: 200, json: [] }, { status: 201, json: {} }]);
+    const { result, output } = await captureStdout(() => runAction({
+      env: { ...env, ...(stats === undefined ? {} : { INPUT_STATS: stats }) }, fetchFn, cwd: repo,
+    }));
+    return { result, output, summary: readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'),
+      outputs: readFileSync(env.GITHUB_OUTPUT, 'utf8'), comment: calls.find((call) => call.method === 'POST').body.body };
+  }
+  const standard = await run();
+  const noStats = await run('false');
+  assert.equal(noStats.summary, standard.summary);
+  assert.equal(noStats.comment, standard.comment);
+  const stats = await run('true');
+  for (const text of [stats.output, stats.summary, stats.comment]) {
+    assert.match(text, /^Rule\s+Findings\s+Files$/m);
+    assert.match(text, /^File\s+Findings\s+Points$/m);
+    assert.match(text, /empty-catch/);
+    assert.match(text, /debug-leftover/);
+  }
+  for (const text of [stats.summary, stats.comment]) {
+    assert.match(text, /\n```text\n/);
+    assert.doesNotMatch(text, /blob\/.*#L\d+/);
+  }
+  assert.deepEqual(stats.result, standard.result);
+  assert.equal(stats.outputs, standard.outputs);
+  assert.deepEqual(stats.output.match(/^::(?:error|warning|notice) .*$/gm), standard.output.match(/^::(?:error|warning|notice) .*$/gm));
+});
+
+test('an invalid stats input fails rather than silently changing the report', async (t) => {
+  const { repo, env } = setup(t, { inputs: { INPUT_STATS: 'yes', INPUT_COMMENT: 'false' } });
+  const { result, output } = await captureStdout(() => runAction({ env, fetchFn: fakeFetch([]).fetchFn, cwd: repo }));
+  assert.deepEqual(result, { score: null, failed: true, exitCode: 2 });
+  assert.match(output, /stats must be true or false/);
+});
+
 test('the PR comment shows the previous score when it changed (#391)', async (t) => {
   const { repo, env } = setup(t);
   const first = fakeFetch([{ status: 200, json: [] }, { status: 201, json: {} }]);
