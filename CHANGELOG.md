@@ -101,6 +101,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
+- `change-history-comment` leaves a source credit such as `Modified from https://example.org/original` alone
+  ([#869](https://github.com/tisankanj/slop-check/pull/869), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - `pull-request-text` skips the collapsed `<details>` blocks in a description from `renovate[bot]` or `dependabot[bot]`,
   because the release notes in them are not the team's words
   ([#867](https://github.com/tisankanj/slop-check/pull/867), [@omerdeb](https://github.com/omerdeb)).

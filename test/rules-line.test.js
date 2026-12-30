@@ -953,6 +953,14 @@ describe('lint-escape', () => {
 });
 
 describe('change-history-comment', () => {
+  test('keeps source credits but flags descriptions of edits (#659)', () => {
+    assertClean('change-history-comment', 'a.js', '// Modified from https://github.com/sindresorhus/p-limit');
+    assertClean('change-history-comment', 'a.py', '# changed from http://example.org/original.py');
+    assertClean('change-history-comment', 'a.ts', '// Replaced from https://example.org/source.ts (MIT)');
+    assertFlags('change-history-comment', 'a.js', '// Changed from callbacks to promises');
+    assertFlags('change-history-comment', 'a.py', '# Modified from an example at https://example.org');
+    assertFlags('change-history-comment', 'a.js', '// Changed to https://example.org');
+  });
   test('flags comments about the edit', () => {
     assertFlags('change-history-comment', 'a.js', '// Updated to use the new API');
     assertFlags('change-history-comment', 'a.js', '// Changed from map to set');
