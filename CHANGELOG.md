@@ -7,13 +7,13 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
-- The Action shows the selected paths, working directory and config in its PR comment and job summary
-  ([#663](https://github.com/tisankanj/slop-check/issues/663), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - `secret-fallback` flags a default such as `${POSTGRES_PASSWORD:-postgres}` in shell scripts, YAML files and
   Dockerfiles, so a score can go up. An empty default, `:?` and a default from another variable stay clean
   ([#850](https://github.com/tisankanj/slop-check/pull/850), [@omerdeb](https://github.com/omerdeb)).
 - Block comments in Lua (`--[[ ]]`) and Haskell (`{- -}`) are read, so a score can go up. Haskell pragmas stay quiet
   ([#848](https://github.com/tisankanj/slop-check/pull/848), [@omerdeb](https://github.com/omerdeb)).
+- The Action shows the selected paths, working directory and config in its PR comment and job summary
+  ([#871](https://github.com/tisankanj/slop-check/pull/871), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - New rule `model-control-tag` flags a line that is only a model control tag, such as `</thinking>` or `<|im_end|>`, so
   a score can go up. Strings, docstrings, code fences and paired `<thinking>` tags stay quiet
   ([#843](https://github.com/tisankanj/slop-check/pull/843), [@j-w-i](https://github.com/j-w-i)).
