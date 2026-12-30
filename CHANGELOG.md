@@ -65,6 +65,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
+- In a sparse checkout, `--all` also checks files outside the checkout. Branch checks read their ignore
+  markers from the Git index
+  ([#854](https://github.com/tisankanj/slop-check/pull/854), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).
 - `narration-comment` also flags chat text after a `Note:` label, so a score can go up. A human note after the label
   stays clean
   ([#822](https://github.com/tisankanj/slop-check/pull/822), [@jay23606](https://github.com/jay23606)).
