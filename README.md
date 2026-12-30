@@ -252,7 +252,7 @@ posts nothing. A wrong input value stops the run before it reads the folder, so 
 | `home-path` | medium | `'/home/jane/projects/shop/data.csv'`, `'/Users/jane/shop'`, `'C:\\Users\\jane\\shop'`, `file:///Users/jane/shop` |
 | `disclaimer-comment` | medium | `// In a real application you would ...`, `// This is a placeholder` outside tests |
 | `placeholder-value` | medium | `'your-api-key-here'`, `YOUR_API_KEY`, `REPLACE_ME`, unquoted YAML placeholders, and Markdown template blanks |
-| `secret-fallback` | medium | `process.env.JWT_SECRET \|\| 'secret'`, `os.environ.get('SECRET_KEY', 'x')`, `ENV.fetch('API_TOKEN', 'x')` in JS, TS, Vue, Svelte, Python and Ruby |
+| `secret-fallback` | medium | `process.env.JWT_SECRET \|\| 'secret'`, `os.environ.get('SECRET_KEY', 'x')`, `ENV.fetch('API_TOKEN', 'x')`, `${POSTGRES_PASSWORD:-postgres}` in JS, TS, Vue, Svelte, Python, Ruby, shell, YAML and Dockerfiles |
 | `restating-comment` | low | `// get user by id` above `getUserById(id)` |
 | `commented-out-code` | low | Two or more comment lines in a row that are all code |
 | `emoji-in-code` | low | Emoji in log calls and at the start of comments |
@@ -273,7 +273,7 @@ slop-check checks these languages and file types:
 | `/* */` | CSS |
 | `<!-- -->`, plus `<script>` and `<style>` blocks | HTML, Vue, Svelte, Astro, ERB (`.erb`, plus `<%# %>` comments and Ruby `<% %>` / `<%= %>` tags), EJS (`.ejs`, plus `<%# %>` comments and JavaScript `<% %>` / `<%= %>` tags) |
 | `#` | Python (also `.pyw` and `.pyi`), Ruby (including the build files below), Shell (sh, bash, zsh, ksh, `.bashrc`, `.zshrc`, `.zshenv`), PowerShell (`.ps1`, `.psm1`, `.psd1`), YAML, TOML, Terraform and HCL (also `//` and `/* */`), R, Perl, Elixir, Julia, Dockerfile, Containerfile, Makefile (.mk), Nim, Crystal, GDScript, fish, GraphQL, CMake, Bazel and Starlark (`BUILD`, `WORKSPACE`, `.bazel`, `.bzl`, `.star`) |
-| `--` | SQL (also `/* */`, except `/*+ */` hints), Lua, Haskell |
+| `--` | SQL (also `/* */`, except `/*+ */` hints), Lua (also `--[[ ]]`), Haskell (also `{- -}`) |
 | Extensionless scripts | Files without an extension whose first line is a `#!` shebang for `sh`, `bash`, `zsh`, `node`, `python`, `python3`, `ruby`, `perl`, `fish` or `pwsh` (with or without `env`) |
 | Text | Markdown (`.md`, `.markdown`), MDX and plain text (buzzwords, chat citations (`chat-citation`), model control tags (`model-control-tag`) and sandbox paths (`sandbox-path`), plus template placeholders and chat replies (`chat-reply-markdown`) in Markdown) |
 | Code and Markdown cells | Jupyter notebooks (`.ipynb`) |
@@ -787,6 +787,10 @@ out, and `--staged` still checks staged changes only. In a CI job, where an earl
 reads only committed changes, so untracked files and uncommitted edits to tracked files, which come from earlier
 workflow steps, are not scored.
 
+While finishing a merge, `--staged` scores lines added by the resolution. Lines carried over unchanged
+from either parent stay out of the score. This lets a pre-commit hook check the resolution without
+blocking it on findings that came from the incoming branch.
+
 `--stdin` exits 2 when its input is not a unified diff, such as an error page from a failed download. Empty input
 is a diff with no changes and passes, so let the pipeline fail when the command before the pipe fails (in Bash,
 `set -o pipefail`).
@@ -802,6 +806,10 @@ from the folder you run the command in, and the report still shows repo-relative
 folders. `*` and `**` work as in `ignore` (`--path 'packages/*/src'`). That gives each package in a
 monorepo its own score and its own `--max-score`. When the paths select no file to check, for example a
 package the branch did not touch, slop-check says so on stderr and exits `0`.
+
+In a sparse checkout, `--all` reads tracked files outside the checkout from the Git index.
+Branch mode uses the same copy for unchanged lines such as ignore markers. Files present on
+disk still include your local edits, and files you deleted locally stay out of the scan.
 
 `--rule <id>` runs only that rule in branch, `--staged`, `--stdin`, `--all` and `--commit-msg` mode. Repeat it to
 run more than one. The rule runs even when it is off by default (such as `em-dash`) or turned off in

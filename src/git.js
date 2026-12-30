@@ -2,7 +2,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const BASE_CANDIDATES = ['origin/main', 'origin/master', 'main', 'master'];
 const MAX_FILE_BYTES = 1024 * 1024;
@@ -198,10 +198,26 @@ export function findBaseFromSha(cwd, baseSha, headSha) {
   return { sha, name: baseSha.slice(0, 7) };
 }
 
+// Each worktree has its own MERGE_HEAD, with one commit per incoming branch.
+export function mergeHeads(cwd) {
+  const path = git(['rev-parse', '--git-path', 'MERGE_HEAD'], cwd).trimEnd();
+  try {
+    const heads = readFileSync(resolve(cwd, path), 'utf8').trim().split(/\s+/);
+    if (heads.some((sha) => !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(sha))) {
+      throw new SlopCheckError('invalid commit id in MERGE_HEAD');
+    }
+    return heads;
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
 export function getDiffText(cwd, options) {
   const diffOptions = options.ignoreWhitespace ? [...DIFF_OPTIONS, '--ignore-all-space'] : DIFF_OPTIONS;
   if (options.mode === 'staged') {
-    return git(['diff', '--cached', ...diffOptions], cwd);
+    const base = options.base ? [options.base] : [];
+    return git(['diff', '--cached', ...diffOptions, ...base, '--'], cwd);
   }
   if (options.head && !options.base) {
     return '';
@@ -459,12 +475,29 @@ export function isOverSizeLimit(cwd, path) {
   }
 }
 
-// Reads tracked files from disk as if every line were added. `keep` filters paths first.
-export function getAllFiles(cwd, keep, stats = { skippedLarge: 0 }) {
-  const paths = new Set(git(['ls-files', '-z'], cwd).split('\0').filter(Boolean));
+// Only an absent skip-worktree entry belongs to the index. A missing ordinary
+// file is a local deletion, and an edit on disk still wins over the index.
+export function trackedPaths(cwd) {
+  const paths = new Set();
+  const sparse = new Set();
+  for (const entry of git(['ls-files', '-t', '--stage', '-z'], cwd).split('\0')) {
+    if (!entry) continue;
+    const path = entry.slice(entry.indexOf('\t') + 1);
+    // Mode 100 is a regular file. A symlink's blob holds its target, not source.
+    if (entry.startsWith('S ') && !entry.startsWith('S 100')) continue;
+    paths.add(path);
+    if (entry.startsWith('S ') && !existsSync(join(cwd, path))) sparse.add(path);
+  }
+  return { paths, sparse };
+}
+
+export function getAllFiles(cwd, { paths, sparse }, keep, stats = { skippedLarge: 0 }) {
+  const selected = [...paths].filter((path) => keep(path));
+  const indexed = readFilesAtRevision(cwd, ':0', selected.filter((path) => sparse.has(path)), { stats });
   const files = [];
-  for (const path of paths) {
-    if (!keep(path)) {
+  for (const path of selected) {
+    if (sparse.has(path)) {
+      if (indexed.has(path)) files.push({ path, lines: indexed.get(path) });
       continue;
     }
     const lines = readSourceLines(cwd, path);
@@ -473,7 +506,7 @@ export function getAllFiles(cwd, keep, stats = { skippedLarge: 0 }) {
     } else if (isOverSizeLimit(cwd, path)) {
       stats.skippedLarge += 1;
     } else if (!existsSync(join(cwd, path))) {
-      // Deleted without a commit, or left out by a sparse checkout.
+      // Deleted without a commit.
       stats.missing = (stats.missing || 0) + 1;
     }
   }
