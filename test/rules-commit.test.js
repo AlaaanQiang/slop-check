@@ -217,3 +217,39 @@ test('commit messages skip closed code fences but keep unclosed fences and trail
   // The fence in the quote does not pair with the author's own fence below it.
   assert.deepEqual(ruleIds('docs: show text\n\n> ```\n> log\n\nI hope this helps!\n\n```\nlog\n```', DEFAULT_RULES), ['chat-reply-commit']);
 });
+
+test('pull request text skips closed details blocks only when asked (#686)', () => {
+  const body = [
+    '<details>',
+    '<summary>Release Notes</summary>',
+    '<details>',
+    '<summary>v2.0</summary>',
+    'A game-changer release.',
+    '</details>',
+    'Another supercharge note.',
+    '</details>',
+  ].join('\n');
+  assert.equal(checkPullRequestText(body, DEFAULT_RULES, 'pull request description').length, 2);
+  assert.deepEqual(
+    checkPullRequestText(body, DEFAULT_RULES, 'pull request description', null, [], { skipClosedDetails: true }),
+    [],
+  );
+
+  const openDetails = '<details open>\n<summary>Notes</summary>\nA game-changer.\n</details>';
+  assert.equal(
+    checkPullRequestText(openDetails, DEFAULT_RULES, 'pull request description', null, [], { skipClosedDetails: true }).length,
+    1,
+  );
+  // GitHub cuts a long description, so the last block may have no end tag.
+  const cutOff = 'This supercharge stays.\n<details>\n<details>\nA game-changer.\n</details>\nA game-changer.';
+  assert.equal(
+    checkPullRequestText(cutOff, DEFAULT_RULES, 'pull request description', null, [], { skipClosedDetails: true }).length,
+    1,
+  );
+  assert.equal(checkPullRequestText(cutOff, DEFAULT_RULES, 'pull request description').length, 3);
+  const outside = '<details>\nA game-changer.\n</details>\nThis supercharge stays.';
+  assert.equal(
+    checkPullRequestText(outside, DEFAULT_RULES, 'pull request description', null, [], { skipClosedDetails: true }).length,
+    1,
+  );
+});

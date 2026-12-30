@@ -101,6 +101,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
+- `pull-request-text` skips the collapsed `<details>` blocks in a description from `renovate[bot]` or `dependabot[bot]`,
+  because the release notes in them are not the team's words
+  ([#867](https://github.com/tisankanj/slop-check/pull/867), [@omerdeb](https://github.com/omerdeb)).
 - `placeholder-code` flags stubs worded `... the rest of`, `... your existing code`, `... more code` and
   `Rest of your code...`, so a score can go up
   ([#864](https://github.com/tisankanj/slop-check/pull/864), [@omerdeb](https://github.com/omerdeb)).
