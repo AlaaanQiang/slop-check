@@ -1686,6 +1686,7 @@ export function checkCommit(commit, enabled, stats = null, customRules = []) {
   }), stats, knownIdsFor(customRules));
 }
 
+// Dependency bots quote the release notes of other projects in collapsed `<details>` blocks (#686).
 function stripClosedDetails(text) {
   const tags = /(?<!`)<(\/?)details\b([^>]*)>/gi;
   const open = [];
@@ -1700,6 +1701,11 @@ function stripClosedDetails(text) {
         hidden.push([frame.start, tags.lastIndex]);
       }
     }
+  }
+  // GitHub cuts a long description, so its last block may never end. The rest is collapsed too.
+  const cutOff = open.find((frame) => frame.closed);
+  if (cutOff) {
+    hidden.push([cutOff.start, text.length]);
   }
   if (hidden.length === 0) return text;
   hidden.sort((a, b) => a[0] - b[0]);

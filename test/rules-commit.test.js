@@ -240,11 +240,13 @@ test('pull request text skips closed details blocks only when asked (#686)', () 
     checkPullRequestText(openDetails, DEFAULT_RULES, 'pull request description', null, [], { skipClosedDetails: true }).length,
     1,
   );
-  const unclosed = '<details>\nA game-changer.';
+  // GitHub cuts a long description, so the last block may have no end tag.
+  const cutOff = 'This supercharge stays.\n<details>\n<details>\nA game-changer.\n</details>\nA game-changer.';
   assert.equal(
-    checkPullRequestText(unclosed, DEFAULT_RULES, 'pull request description', null, [], { skipClosedDetails: true }).length,
+    checkPullRequestText(cutOff, DEFAULT_RULES, 'pull request description', null, [], { skipClosedDetails: true }).length,
     1,
   );
+  assert.equal(checkPullRequestText(cutOff, DEFAULT_RULES, 'pull request description').length, 3);
   const outside = '<details>\nA game-changer.\n</details>\nThis supercharge stays.';
   assert.equal(
     checkPullRequestText(outside, DEFAULT_RULES, 'pull request description', null, [], { skipClosedDetails: true }).length,
