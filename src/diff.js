@@ -150,13 +150,13 @@ export function parseDiff(text) {
   return files.filter((file) => file.lines.length > 0);
 }
 
-export function parseStagedDiff(root) {
+export function parseStagedDiff(root, ignoreWhitespace) {
   const parents = mergeHeads(root);
-  let files = parseDiff(getDiffText(root, { mode: 'staged' }));
+  let files = parseDiff(getDiffText(root, { mode: 'staged', ignoreWhitespace }));
   // All diffs end at the same index. A resolution line is new only if every
   // parent diff adds it at that path and line number, even when text repeats.
   for (const base of parents) {
-    const changes = parseDiff(getDiffText(root, { mode: 'staged', base }));
+    const changes = parseDiff(getDiffText(root, { mode: 'staged', ignoreWhitespace, base }));
     const added = new Map(changes.map(({ path, lines }) => [path, new Set(lines.map((line) => line.number))]));
     files = files.map(({ path, lines }) => ({
       path, lines: lines.filter((line) => added.get(path)?.has(line.number)),
