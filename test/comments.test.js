@@ -989,3 +989,139 @@ test('reads Blade {{-- --}} comments in .blade.php files without changing plain 
     []
   );
 });
+
+test('restating JSX comments are checked as standalone comment lines (#696)', () => {
+  const rules = new Set(['restating-comment']);
+  const check = (path, comment) => {
+    const body = [
+      'export const P = () => (',
+      '  <main>',
+      comment,
+      '    <HeroSection />',
+      '  </main>',
+      ');',
+    ];
+    return checkFile({ path, lines: body.map((text, index) => ({ number: index + 1, text })) }, rules)
+      .map((f) => [f.rule, f.line]);
+  };
+  for (const ext of ['js', 'jsx', 'tsx']) {
+    assert.deepEqual(check('a.' + ext, '    {/* Hero Section */}'), [['restating-comment', 3]], ext);
+    assert.deepEqual(check('a.' + ext, '    { /* Hero Section */ }'), [['restating-comment', 3]], ext);
+    assert.deepEqual(check('a.' + ext, '    {/* Shown only to admins */}'), [], ext);
+    assert.deepEqual(check('a.' + ext, '    {/* Hero Section */ visible}'), [], ext);
+    assert.deepEqual(check('a.' + ext, '    {/* Hero Section */}<Other />'), [], ext);
+    const text = ['const message = `', '{/* Hero Section */}', '<HeroSection />', '`;'];
+    assert.deepEqual(checkFile({ path: 'string.' + ext, lines: text.map((text, index) => ({ number: index + 1, text })) }, rules), [], ext);
+  }
+});
+
+test('reads Lua --[[ ]] / --[==[ ]==] and Haskell {- -} block comments (#727)', () => {
+  const check = (path, lines) => checkFile(
+    { path, lines: lines.map((text, index) => ({ number: index + 1, text })) },
+    new Set(['change-history-comment']),
+  );
+  assert.deepEqual(
+    check('a.lua', [
+      '--[[',
+      'Updated to use the new cache API',
+      ']]',
+      'local s = "--[[ Updated to use the new cache API ]]"',
+      '--[==[',
+      'Updated to use the new cache API',
+      ']==] local ok = true',
+      '-- Updated to use the new cache API',
+    ]).map((f) => [f.rule, f.line]),
+    [
+      ['change-history-comment', 2],
+      ['change-history-comment', 6],
+      ['change-history-comment', 8],
+    ]
+  );
+
+  assert.deepEqual(
+    check('a.hs', [
+      '{-# LANGUAGE OverloadedStrings #-}',
+      '{-',
+      'Updated to use the new cache API',
+      '-}',
+      'x = 1',
+      '{- outer {- inner -} -}',
+      'y = 2',
+      '{- outer {- inner -}',
+      'Updated to use the new cache API -}',
+      'z = 3',
+      '-- Updated to use the new cache API',
+    ]).map((f) => [f.rule, f.line]),
+    [
+      ['change-history-comment', 3],
+      ['change-history-comment', 11],
+    ]
+  );
+  assert.deepEqual(
+    checkFile(
+      {
+        path: 'b.hs',
+        lines: [
+          '{- outer {- inner -}',
+          'TODO: implement -}',
+          'x = 1',
+        ].map((text, index) => ({ number: index + 1, text })),
+      },
+      new Set(['placeholder-code']),
+    ).map((f) => [f.rule, f.line]),
+    [['placeholder-code', 2]]
+  );
+});
+
+test('flags restating JSX {/* ... */} comments and skips explanatory or inline ones (#696)', () => {
+  const defaultRules = new Set(RULES.filter((rule) => rule.defaultOn).map((rule) => rule.id));
+  const check = (path, texts) =>
+    checkFile({ path, lines: texts.map((text, index) => ({ number: index + 1, text })) }, defaultRules);
+
+  assert.deepEqual(
+    check('a.tsx', [
+      'export const P = () => (',
+      '  <main>',
+      '    {/* Hero Section */}',
+      '    <HeroSection />',
+      '  </main>',
+      ');',
+    ]).map((f) => [f.rule, f.line]),
+    [['restating-comment', 3]],
+  );
+
+  assert.deepEqual(
+    check('a.tsx', [
+      'export const P = () => (',
+      '  <main>',
+      '    {/* Shown only to admins */}',
+      '    <HeroSection />',
+      '  </main>',
+      ');',
+    ]),
+    [],
+  );
+
+  assert.deepEqual(
+    check('a.tsx', [
+      'export const P = () => (',
+      '  <main>',
+      '    {/* Hero Section */} <HeroSection />',
+      '    <HeroSection />',
+      '  </main>',
+      ');',
+    ]),
+    [],
+  );
+});
+
+test('code after a Lua or Haskell block comment is still checked, and a string gap opens no comment (#727)', () => {
+  const check = (path, ...lines) => checkFile(
+    { path, lines: lines.map((text, index) => ({ number: index + 1, text })) },
+    new Set(['placeholder-value', 'change-history-comment']),
+  ).map((f) => `${f.line}:${f.rule}`);
+  assert.deepEqual(check('a.lua', '--[[ note ]] local key = "your-api-key-here"'), ['1:placeholder-value']);
+  assert.deepEqual(check('a.hs', '{- note -} key = "your-api-key-here"'), ['1:placeholder-value']);
+  assert.deepEqual(check('a.hs', '{-', 'note -} key = "your-api-key-here"'), ['2:placeholder-value']);
+  assert.deepEqual(check('a.hs', 's = "one \\', '  \\{- two"', 'x = 1 -- Updated to use the new cache API'), ['3:change-history-comment']);
+});

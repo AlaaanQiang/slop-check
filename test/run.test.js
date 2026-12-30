@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, appendFileSync, mkdirSync, symlinkSync, chmodSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, mkdirSync, symlinkSync, chmodSync, existsSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makePathFilter, runCheck } from '../src/run.js';
@@ -236,6 +236,42 @@ test('the kernel sets the comment syntax but the notebook name still marks test 
   }));
   const result = runCheck({ cwd: dir, mode: 'all', notebooks: true });
   assert.deepEqual(ruleIds(result), ['narration-comment']);
+});
+
+test('a staged merge scores only lines added by the resolution (#642)', (t) => {
+  const dir = makeRepo(t);
+  git(dir, 'checkout', '-q', '-b', 'feature');
+  commitFile(dir, 'clean.js', 'debugger;\n');
+  git(dir, 'checkout', '-q', 'main');
+  commitFile(dir, 'clean.js', 'try { run(); } catch (e) {}\n');
+  commitFile(dir, 'theirs.js', 'debugger;\n');
+  git(dir, 'checkout', '-q', 'feature');
+  assert.throws(() => git(dir, 'merge', '--no-commit', 'main'));
+  assert.equal(git(dir, 'diff', '--name-only', '--diff-filter=U').trim(), 'clean.js');
+
+  const combined = 'debugger;\ntry { run(); } catch (e) {}\n';
+  const stage = (text) => {
+    writeFileSync(join(dir, 'clean.js'), text);
+    git(dir, 'add', 'clean.js');
+    return runCheck({ cwd: dir, mode: 'staged' });
+  };
+  assert.equal(stage(combined).score, 0);
+  // The option also counts for the diff against the other parent.
+  stage('  debugger;\n  try { run(); } catch (e) {}\n');
+  assert.equal(runCheck({ cwd: dir, mode: 'staged', ignoreWhitespace: true }).score, 0);
+  const resolved = stage(combined + 'debugger;\n');
+  assert.equal(resolved.addedLines, 1);
+  assert.deepEqual(resolved.findings.map((f) => [f.file, f.line, f.rule]),
+    [['clean.js', 3, 'debug-leftover']]);
+});
+
+test('ordinary staged lines still count even if another branch contains them (#642)', (t) => {
+  const dir = makeRepo(t);
+  git(dir, 'checkout', '-q', '-b', 'other');
+  commitFile(dir, 'b.js', 'debugger;\n');
+  git(dir, 'checkout', '-q', 'main');
+  git(dir, 'checkout', 'other', '--', 'b.js');
+  assert.deepEqual(runCheck({ cwd: dir, mode: 'staged' }).findings.map((f) => f.file), ['b.js']);
 });
 
 test('staged notebooks read the index, not the worktree, and keep original path configuration', (t) => {
@@ -614,6 +650,39 @@ test('a submodule bump adds no files even when Git expands submodule diffs', (t)
       assert.deepEqual(result.findings, []);
     }
   }
+});
+
+test('all mode reads sparse paths from the index but respects local edits and deletions (#685)', (t) => {
+  const dir = makeRepo(t);
+  mkdirSync(join(dir, 'api'));
+  mkdirSync(join(dir, 'web'));
+  writeFileSync(join(dir, 'api', 'a.js'), 'try { work(); } catch (e) {}\n');
+  writeFileSync(join(dir, 'api', 'run'), '#!/usr/bin/env node\ndebugger;\n');
+  writeFileSync(join(dir, 'web', 'gone.js'), 'debugger;\n');
+  commitFile(dir, 'web/edit.js', 'debugger;\n');
+  git(dir, 'sparse-checkout', 'set', '--cone', 'web');
+  assert.equal(existsSync(join(dir, 'api', 'a.js')), false);
+  unlinkSync(join(dir, 'web', 'gone.js'));
+  writeFileSync(join(dir, 'web', 'edit.js'), 'work();\n');
+  const result = runCheck({ cwd: dir, mode: 'all' });
+  assert.deepEqual(result.findings.map((f) => [f.file, f.rule]), [
+    ['api/a.js', 'empty-catch'], ['api/run', 'debug-leftover'],
+  ]);
+  assert.ok(result.score > 0);
+  assert.equal(runCheck({ cwd: dir, mode: 'all', paths: ['web'] }).files, 1);
+});
+
+test('branch mode reads unchanged ignore markers outside the sparse checkout (#685)', (t) => {
+  const dir = makeRepo(t);
+  mkdirSync(join(dir, 'api'));
+  commitFile(dir, 'api/a.js', '// slop-check-ignore-file\nwork();\n');
+  git(dir, 'checkout', '-q', '-b', 'feature');
+  appendFileSync(join(dir, 'api', 'a.js'), 'debugger;\n');
+  commitFile(dir, 'api/b.js', 'debugger;\n');
+  git(dir, 'sparse-checkout', 'set', '--cone', 'web');
+  const result = runCheck({ cwd: dir, mode: 'branch', ref: 'main' });
+  assert.deepEqual(result.findings.map((f) => f.file), ['api/b.js']);
+  assert.equal(result.suppressedFiles, 1);
 });
 
 test('all mode skips tracked directories such as submodules or symlinks', (t) => {

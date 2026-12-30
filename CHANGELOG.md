@@ -7,6 +7,11 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- `secret-fallback` flags a default such as `${POSTGRES_PASSWORD:-postgres}` in shell scripts, YAML files and
+  Dockerfiles, so a score can go up. An empty default, `:?` and a default from another variable stay clean
+  ([#850](https://github.com/tisankanj/slop-check/pull/850), [@omerdeb](https://github.com/omerdeb)).
+- Block comments in Lua (`--[[ ]]`) and Haskell (`{- -}`) are read, so a score can go up. Haskell pragmas stay quiet
+  ([#848](https://github.com/tisankanj/slop-check/pull/848), [@omerdeb](https://github.com/omerdeb)).
 - New rule `model-control-tag` flags a line that is only a model control tag, such as `</thinking>` or `<|im_end|>`, so
   a score can go up. Strings, docstrings, code fences and paired `<thinking>` tags stay quiet
   ([#843](https://github.com/tisankanj/slop-check/pull/843), [@j-w-i](https://github.com/j-w-i)).
@@ -88,6 +93,15 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 - Java, Kotlin, Scala and Groovy package names under `src/main` no longer classify product code as test files.
   ([#861](https://github.com/tisankanj/slop-check/pull/861), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala)).
 
+- While you finish a merge, `--staged` scores only the lines that your resolution added. Lines from either branch no
+  longer count
+  ([#855](https://github.com/tisankanj/slop-check/pull/855), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).
+- In a sparse checkout, `--all` also reads the tracked files that are not on disk, so a score can go up. A branch check
+  finds the ignore markers of such files
+  ([#854](https://github.com/tisankanj/slop-check/pull/854), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).
+- `restating-comment` also checks a `{/* ... */}` comment on its own line in JSX and TSX, so a score can go up
+  ([#846](https://github.com/tisankanj/slop-check/pull/846), [@Murtuza-Chawala](https://github.com/Murtuza-Chawala),
+  [#856](https://github.com/tisankanj/slop-check/pull/856), [@omerdeb](https://github.com/omerdeb)).
 - A baseline keeps findings hidden after a file is renamed, when the old path is gone. A copy of a file is still
   reported. Run `--update-baseline` once to save the paths. An older baseline file still loads and matches by path
   ([#836](https://github.com/tisankanj/slop-check/pull/836), [@thisha-me](https://github.com/thisha-me),

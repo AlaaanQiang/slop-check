@@ -743,6 +743,43 @@ const READS_ENVIRONMENT = /(?:process|Bun|import\.meta|Deno)\??\.env|environ|get
 const ENDS_WITH_FALLBACK_OPERATOR = /(?:\|\||\?\?)=?\s*$/;
 const STARTS_WITH_FALLBACK_OPERATOR = /^\s*(?:\|\||\?\?)/;
 const SECRET_FALLBACK_EXTENSIONS = ['js', 'jsx', 'mjs', 'cjs', 'ts', 'tsx', 'mts', 'cts', 'vue', 'svelte', 'astro', 'erb', 'ejs', 'py', 'rb'];
+const SHELL_SECRET_FALLBACK_EXTENSIONS = ['sh', 'bash', 'zsh', 'yml', 'yaml', 'dockerfile', 'containerfile'];
+const SHELL_SECRET_FALLBACK = new RegExp(`\\$\\{${SECRET_NAME}:?-(?:[^}\\s"'\`$]+|"[^"$\`]+"|'[^']+')\\}`, 'y');
+
+function isDockerfilePath(path = '') {
+  const name = path.split(/[/\\]/).pop() || '';
+  return /^(?:Dockerfile|Containerfile)(?:\.|$)/i.test(name);
+}
+
+function isShellSecretFile(file) {
+  return SHELL_SECRET_FALLBACK_EXTENSIONS.includes(file.extension) || isDockerfilePath(file.path);
+}
+
+// Shell leaves `${...}` alone between single quotes and after a `#` that starts a comment.
+function hasShellSecretFallback(text, isYaml) {
+  let quote = null;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (quote === "'") {
+      if (char === "'") quote = null;
+    } else if (char === '\\') {
+      i += 1;
+    } else if (char === '$') {
+      SHELL_SECRET_FALLBACK.lastIndex = i;
+      if (SHELL_SECRET_FALLBACK.test(text)) return true;
+    } else if (quote) {
+      if (char === quote) quote = null;
+    } else if (char === '#' && (i === 0 || /\s/.test(text[i - 1]))) {
+      return false;
+    } else if (char === '"') {
+      quote = char;
+    } else if (char === "'" && !(isYaml && /(?:^|[:-]\s+)$/.test(text.slice(0, i)))) {
+      // The quotes around a whole YAML value belong to YAML, and Compose still fills in the variable.
+      quote = char;
+    }
+  }
+  return false;
+}
 
 // False when `index` is in a comment or in the text of a string, so a message that only names the
 // code does not count. Code inside `${...}` or `#{...}` does. Scanning left to right keeps
@@ -937,6 +974,9 @@ function hasDestructuredSecretFallback(text, startsInString) {
 }
 
 function hasSecretFallback(ctx) {
+  if (isShellSecretFile(ctx.file)) {
+    return hasShellSecretFallback(ctx.text, ['yml', 'yaml'].includes(ctx.file.extension));
+  }
   if (!READS_ENVIRONMENT.test(ctx.text)) {
     return false;
   }
@@ -2114,7 +2154,7 @@ export const RULES = [
     defaultOn: true,
     scope: 'line',
     message: 'Secret with a public fallback. Stop when the variable is missing.',
-    appliesTo: (file) => SECRET_FALLBACK_EXTENSIONS.includes(file.extension) && !file.isTest && !file.isExample,
+    appliesTo: (file) => (SECRET_FALLBACK_EXTENSIONS.includes(file.extension) || isShellSecretFile(file)) && !file.isTest && !file.isExample,
     check: (ctx) => {
       if (['vue', 'svelte', 'astro', 'erb', 'ejs'].includes(ctx.file.extension)
         && (ctx.isMarkup || !SECRET_FALLBACK_EXTENSIONS.includes(ctx.blockExtension))) {
