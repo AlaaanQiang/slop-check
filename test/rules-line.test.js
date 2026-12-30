@@ -2493,3 +2493,17 @@ describe('model-control-tag', () => {
     assert.deepEqual(findings('src/a.py', ['<|im_end|>'], undefined, false), [1]);
   });
 });
+
+test('placeholder-code flags "the rest of", "your existing", "more code" and trailing ellipsis stubs (#679)', () => {
+  for (const line of [
+    '// ... the rest of the component',
+    '// ... your existing code',
+    '// ... more code here',
+    '// Rest of your code...',
+    '// ... rest of the component',
+  ]) {
+    assertFlags('placeholder-code', 'a.js', line);
+  }
+  assertClean('placeholder-code', 'a.js', '// The rest of your code runs after login');
+  assertClean('placeholder-code', 'a.js', '// More code lives in helpers.js');
+});
