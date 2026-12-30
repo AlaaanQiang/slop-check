@@ -225,6 +225,7 @@ test('the comment and job summary have no CLI badge hint (#491)', async (t) => {
   const comment = calls.find((call) => call.method === 'POST').body.body;
   const summary = readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8');
   assert.equal(summary, comment.replace('<!-- slop-check-score: 25 -->\n', ''));
+  assert.doesNotMatch(summary, /Checked:/);
   assert.match(comment, /^1 high, 0 medium, 0 low\.$/m);
   assert.doesNotMatch(comment, /Run with --badge/);
   assert.ok(comment.includes('![slop score]'));
@@ -914,6 +915,44 @@ test('config input changes the comment marker (#470)', async (t) => {
   const { calls, fetchFn } = fakeFetch([{ status: 200, json: [] }, { status: 201, json: {} }]);
   await quietly(() => runAction({ env, fetchFn, cwd: repo }));
   assert.match(calls[1].body.body, /^<!-- slop-check: config [0-9a-f]{12} -->/);
+});
+
+test('the comment and summary identify paths and config without triggering mentions (#663)', async (t) => {
+  const { repo, env } = setup(t, { inputs: { INPUT_PATHS: 'packages/@acme/ui, b.js', INPUT_CONFIG: 'ci.json' } });
+  writeFileSync(join(repo, 'ci.json'), '{}');
+  const { calls, fetchFn } = fakeFetch([{ status: 200, json: [] }, { status: 201, json: {} }]);
+  await quietly(() => runAction({ env, fetchFn, cwd: repo }));
+  for (const report of [calls[1].body.body, readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8')]) {
+    assert.ok(report.includes('Checked: packages/&#64;acme/ui, b.js (config: ci.json)'));
+    assert.doesNotMatch(report, /@acme/);
+  }
+});
+
+test('error reports identify the folder and escape Markdown and HTML (#663)', async (t) => {
+  const { repo, env } = setup(t, { inputs: {
+    'INPUT_WORKING-DIRECTORY': 'client', INPUT_CONFIG: 'missing.json', INPUT_PATHS: '[site](url)/<tag>',
+  } });
+  mkdirSync(join(repo, 'client'));
+  const first = fakeFetch([{ status: 200, json: [] }]);
+  await captureStdout(() => runAction({ env, fetchFn: first.fetchFn, cwd: repo }));
+  const previous = readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8');
+  const { calls, fetchFn } = fakeFetch([
+    { status: 200, json: [{ id: 42, body: previous, user: BOT }] },
+    { status: 200, json: {} },
+  ]);
+  const { result } = await captureStdout(() => runAction({ env, fetchFn, cwd: repo }));
+  assert.equal(result.exitCode, 2);
+  for (const report of [calls[1].body.body, readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8')]) {
+    assert.ok(report.includes('Checked: &#91;site&#93;(url)/&lt;tag&gt; (folder: client, config: missing.json)'));
+  }
+});
+
+test('a long list of paths is cut without breaking an emoji (#663)', async (t) => {
+  const { repo, env } = setup(t, { inputs: { INPUT_PATHS: '\u{1F680}'.repeat(200) } });
+  const { fetchFn } = fakeFetch([{ status: 200, json: [] }, { status: 201, json: {} }]);
+  await captureStdout(() => runAction({ env, fetchFn, cwd: repo }));
+  const checked = readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8').match(/^Checked: .*$/m)[0];
+  assert.equal(checked, `Checked: ${'\u{1F680}'.repeat(118)}...`);
 });
 
 test('config and paths both appear in the comment marker (#470)', async (t) => {

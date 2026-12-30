@@ -614,6 +614,20 @@ function escapeLinkText(value) {
     .replace(/[\\*_~]/g, '\\$&');
 }
 
+// The Action's hidden marker identifies a check to GitHub. Show the inputs to readers too.
+export function checkedInputs({ paths, workingDirectory, config }) {
+  const details = [];
+  if (workingDirectory) details.push(`folder: ${workingDirectory}`);
+  if (config) details.push(`config: ${config}`);
+  if (!paths.length && !details.length) return '';
+  const scope = paths.join(', ');
+  const extra = details.join(', ');
+  const label = scope && extra ? `${scope} (${extra})` : scope || extra;
+  // The cut can fall inside an emoji, which is two characters long.
+  const short = label.length > 240 ? `${label.slice(0, 237).replace(/[\uD800-\uDBFF]$/, '')}...` : label;
+  return `Checked: ${escapeLinkText(short).replace(/@/g, '&#64;')}`;
+}
+
 function findingLink(linkBase, finding) {
   const base = linkBase.endsWith('/') ? linkBase : `${linkBase}/`;
   const path = finding.file
@@ -667,6 +681,7 @@ function renderMarkdown(result, text, options, fence) {
     ? `, was ${previous}`
     : '';
   lines.push(`### Slop score: ${result.score}/100 (${result.label})${was}`, '');
+  if (options.checked) lines.push(options.checked, '');
   const failed = [];
   if (options.scoreLimitHit) failed.push(`\`max-score ${options.maxScore}\``);
   if (options.failOnHit) failed.push(`\`fail-on ${options.failOn}\``);

@@ -953,6 +953,17 @@ describe('lint-escape', () => {
 });
 
 describe('change-history-comment', () => {
+  test('keeps source credits but flags descriptions of edits (#659)', () => {
+    assertClean('change-history-comment', 'a.js', '// Modified from https://github.com/sindresorhus/p-limit');
+    assertClean('change-history-comment', 'a.py', '# changed from http://example.org/original.py');
+    assertClean('change-history-comment', 'a.ts', '// Replaced from https://example.org/source.ts (MIT)');
+    assertFlags('change-history-comment', 'a.js', '// Changed from callbacks to promises');
+    assertFlags('change-history-comment', 'a.py', '# Modified from an example at https://example.org');
+    assertFlags('change-history-comment', 'a.js', '// Changed to https://example.org');
+    assertClean('change-history-comment', 'a.js', '// Modified from: <https://example.org/original>');
+    assertClean('change-history-comment', 'a.js', '// Modified from https://example.org/original to support ES modules');
+    assertFlags('change-history-comment', 'a.js', '// Changed from https://old.example.org to https://new.example.org');
+  });
   test('flags comments about the edit', () => {
     assertFlags('change-history-comment', 'a.js', '// Updated to use the new API');
     assertFlags('change-history-comment', 'a.js', '// Changed from map to set');
@@ -1285,6 +1296,18 @@ describe('placeholder-value', () => {
 });
 
 describe('emoji-in-code', () => {
+  test('checks the log arguments, not nearby data or JSX text (#665)', () => {
+    assertClean('emoji-in-code', 'a.jsx', 'export const A = () => <button onClick={() => console.log("go")}>Launch 🚀</button>;');
+    assertClean('emoji-in-code', 'a.js', 'console.info(user.id); const icon = "🚀";');
+    assertClean('emoji-in-code', 'a.js', 'const icon = "🚀"; console.log(name(id), "(");');
+    assertClean('emoji-in-code', 'a.js', 'const sample = "console.log(🚀)";');
+    assertClean('emoji-in-code', 'a.js', 'console.log("go"); // launch 🚀');
+    assertClean('emoji-in-code', 'a.rb', 'puts "ready"; icon = "🚀"');
+    assertClean('emoji-in-code', 'a.php', 'echo "ready"; $icon = "🚀";');
+    assertFlags('emoji-in-code', 'a.js', 'console.log("go"); console.warn(format(id), ") 🚀");');
+    assertFlags('emoji-in-code', 'a.rb', 'puts "ready; 🚀"');
+    assertFlags('emoji-in-code', 'a.php', 'echo "ready; 🚀";');
+  });
   test('distinguishes text symbols from emoji presentation in comments and logs', () => {
     assertClean('emoji-in-code', 'a.go', '// ↔ both directions');
     assertClean('emoji-in-code', 'a.java', '// ▶ start of the request path');

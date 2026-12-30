@@ -7,6 +7,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- The Action shows the checked paths, the folder and the config file in its comment and in the job summary
+  ([#871](https://github.com/tisankanj/slop-check/pull/871), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - The Action accepts `stats: true` to show the two tables of `--stats`, by rule and by file, in the log, the job
   summary and the comment. Annotations, outputs and limits stay the same
   ([#866](https://github.com/tisankanj/slop-check/pull/866), [@9jaDevo](https://github.com/9jaDevo)).
@@ -101,6 +103,10 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Fixed
 
+- `emoji-in-code` looks only inside the log call. An emoji in JSX text or data on the same line no longer counts
+  ([#873](https://github.com/tisankanj/slop-check/pull/873), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
+- `change-history-comment` leaves a source credit such as `Modified from https://example.org/original` alone
+  ([#869](https://github.com/tisankanj/slop-check/pull/869), [@aprasad-atlassian](https://github.com/aprasad-atlassian)).
 - `pull-request-text` skips the collapsed `<details>` blocks in a description from `renovate[bot]` or `dependabot[bot]`,
   because the release notes in them are not the team's words
   ([#867](https://github.com/tisankanj/slop-check/pull/867), [@omerdeb](https://github.com/omerdeb)).
