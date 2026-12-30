@@ -7,6 +7,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
 ### Added
 
+- New rule `filepath-comment` flags comment lines whose whole text is lower-case `filepath:` followed by a path with an
+  extension, skipping sentences, mixed-case docs and fixtures, so a score can go up
+  ([#863](https://github.com/tisankanj/slop-check/pull/863), [@omerdeb](https://github.com/omerdeb)).
 - `secret-fallback` flags a default such as `${POSTGRES_PASSWORD:-postgres}` in shell scripts, YAML files and
   Dockerfiles, so a score can go up. An empty default, `:?` and a default from another variable stay clean
   ([#850](https://github.com/tisankanj/slop-check/pull/850), [@omerdeb](https://github.com/omerdeb)).

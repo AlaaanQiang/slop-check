@@ -2493,3 +2493,26 @@ describe('model-control-tag', () => {
     assert.deepEqual(findings('src/a.py', ['<|im_end|>'], undefined, false), [1]);
   });
 });
+
+describe('filepath-comment', () => {
+  test('flags pasted lowercase filepath header comments', () => {
+    for (const [path, line] of [
+      ['a.js', '// filepath: src/cart/total.js'],
+      ['b.py', '# filepath: app/models/cart.py'],
+      ['c.ts', '/* filepath: ./a.ts */'],
+    ]) {
+      assertFlags('filepath-comment', path, line);
+    }
+  });
+  test('does not flag sentences, mixed-case docs, extensionless paths or fixtures', () => {
+    for (const [path, line] of [
+      ['c.js', '// The filepath: option is read from argv.'],
+      ['c.go', '// FilePath: src/cart/total.go'],
+      ['c.js', '// filepath: src/cart'],
+      ['c.js', '// filepath: src/cart/total.js handles totals'],
+      ['test/fixtures/a.js', '// filepath: src/cart/total.js'],
+    ]) {
+      assertClean('filepath-comment', path, line);
+    }
+  });
+});

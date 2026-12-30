@@ -2083,6 +2083,16 @@ export const RULES = [
     check: (ctx) => ctx.comment !== null && !ctx.isDocstring && POINTER_COMMENT.test(ctx.comment),
   },
   {
+    id: 'filepath-comment',
+    weight: MEDIUM,
+    defaultOn: true,
+    scope: 'line',
+    message: 'Remove the pasted filepath header comment.',
+    appliesTo: (file) => isCodeFile(file) && !file.isFixture,
+    check: (ctx) => ctx.isCommentLine && ctx.comment !== null && !ctx.isDocstring
+      && /^filepath:\s+(?:[A-Za-z]:[\\/]|[.~]?[\\/])?[^\s:*?"<>|]+\.[A-Za-z][A-Za-z0-9]{0,9}$/.test(ctx.comment.trim()),
+  },
+  {
     id: 'narration-comment',
     weight: MEDIUM,
     defaultOn: true,
