@@ -137,6 +137,7 @@ export function getLanguage(path, firstLine = '') {
   return null;
 }
 
+const JVM_SOURCE_FOLDERS = ['java', 'kotlin', 'scala', 'groovy'];
 const KOTLIN_TEST_SOURCE_SETS = ['androidtest', 'androidunittest', 'commontest', 'jvmtest', 'iostest', 'jstest', 'nativetest'];
 
 export function isTestFile(path) {
@@ -164,8 +165,13 @@ export function isTestFile(path) {
   if (/[\w.]Tests?\.(?:kt|kts|cs|java|swift)$/.test(name)) {
     return true;
   }
+  const pathFolders = path.split('/').slice(0, -1);
+  // In a JVM main source set, the folders below the language directory are package names.
+  const packageRoot = pathFolders.findIndex((folder, index) => folder.toLowerCase() === 'src'
+    && pathFolders[index + 1]?.toLowerCase() === 'main'
+    && JVM_SOURCE_FOLDERS.includes(pathFolders[index + 2]?.toLowerCase()));
+  const originalFolders = packageRoot === -1 ? pathFolders : pathFolders.slice(0, packageRoot + 3);
   // .NET names a test project Cart.Tests, Cart.UnitTests or Cart.IntegrationTests.
-  const originalFolders = path.split('/').slice(0, -1);
   if (originalFolders.some((folder) => /\.\w*Tests?$/.test(folder) || /\.tests?$/i.test(folder))) {
     return true;
   }
@@ -176,7 +182,7 @@ export function isTestFile(path) {
   }
   // PHP projects that follow the Symfony layout keep their tests in Tests/. Kotlin names its
   // test source sets androidTest, commonTest and jvmTest.
-  const folders = path.toLowerCase().split('/').slice(0, -1);
+  const folders = originalFolders.map((folder) => folder.toLowerCase());
   if (folders.some((folder) => KOTLIN_TEST_SOURCE_SETS.includes(folder))) {
     return true;
   }
@@ -185,7 +191,6 @@ export function isTestFile(path) {
 
 const FIXTURE_FOLDERS = ['fixtures', '__fixtures__', 'testdata'];
 const EXAMPLE_FOLDERS = ['example', 'examples', 'sample', 'samples', 'demo', 'demos', 'fixtures'];
-const JVM_SOURCE_FOLDERS = ['java', 'kotlin', 'scala', 'groovy'];
 
 export function isFixtureFile(path) {
   const folders = path.toLowerCase().split('/').slice(0, -1);
