@@ -7,7 +7,7 @@ import { basename, dirname, isAbsolute, normalize, relative, resolve, sep } from
 import { CONFIG_FILE, customRulesOf, enabledRules, loadConfig, loadConfigFile, warnRules } from './config.js';
 import { checkPullRequestText } from './check.js';
 import { changedPaths, commitExists, findBaseFromSha, findRepoRoot, git, headContains, isShallowRepository, SlopCheckError } from './git.js';
-import { codeFence, countSeverities, docsUrl, escapeMessage, formatAnnotations, formatMarkdown, formatSarif, formatText } from './report.js';
+import { checkedInputs, codeFence, countSeverities, docsUrl, escapeMessage, formatAnnotations, formatMarkdown, formatSarif, formatText } from './report.js';
 import { runCheck, tagWarnings } from './run.js';
 import { scoreFindings } from './score.js';
 
@@ -266,23 +266,25 @@ function previousScore(comment) {
 // characters. The job log has the whole text.
 const MAX_ERROR_LENGTH = 2000;
 
-function errorReport(message, marker = MARKER, score = null) {
+function errorReport(message, marker, checked, score = null) {
   const text = message.length > MAX_ERROR_LENGTH
     ? `${message.slice(0, MAX_ERROR_LENGTH)}... (cut short, see the job log)`
     : message.trimEnd();
   const fence = codeFence(text);
   // The next run compares with the last score, so it stays in the comment.
   const scoreLine = score === null ? '' : `<!-- slop-check-score: ${score} -->\n`;
-  return `${marker}\n${scoreLine}### slop-check could not check this change\n\n${fence}text\n${text}\n${fence}\n`;
+  const scope = checked ? `${checked}\n\n` : '';
+  return `${marker}\n${scoreLine}### slop-check could not check this change\n\n${scope}${fence}text\n${text}\n${fence}\n`;
 }
 
 const NO_TOKEN_WARNING = '::warning::slop-check did not post the PR comment because the github-token input is empty.\n';
 
 async function reportError(env, inputs, event, folder, message, fetchFn, sleep) {
+  const checked = checkedInputs(inputs);
   const marker = folder === undefined ? MARKER : commentMarker(folder, inputs.paths, inputs.config);
   if (env.GITHUB_STEP_SUMMARY) {
     try {
-      appendFileSync(env.GITHUB_STEP_SUMMARY, errorReport(message, marker));
+      appendFileSync(env.GITHUB_STEP_SUMMARY, errorReport(message, marker, checked));
     } catch {
       process.stdout.write('::warning::slop-check could not write the job summary.\n');
     }
@@ -300,7 +302,7 @@ async function reportError(env, inputs, event, folder, message, fetchFn, sleep) 
   }
   let failure;
   try {
-    failure = await upsertComment(env, inputs, prNumber, (existing) => errorReport(message, marker, previousScore(existing)), fetchFn, false, marker, sleep);
+    failure = await upsertComment(env, inputs, prNumber, (existing) => errorReport(message, marker, checked, previousScore(existing)), fetchFn, false, marker, sleep);
   } catch (error) {
     failure = commentRequestFailure(error, inputs.token);
   }
@@ -782,6 +784,7 @@ export async function runAction({ env, fetchFn, cwd, sleep = defaultSleep }) {
 
   const marker = commentMarker(folder, inputs.paths, inputs.config);
   const reportOptions = {
+    checked: checkedInputs(inputs),
     marker, docsUrl: docsUrl(), fullReport: 'in the job log',
     maxScore, scoreLimitHit, failOn, failOnHit, configChanged, linkBase, stats: inputs.stats,
   };
