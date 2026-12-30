@@ -91,7 +91,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/) format.
 ### Fixed
 
 - `pull-request-text` skips text inside closed `<details>` blocks in pull request descriptions from `renovate[bot]` and
-  `dependabot[bot]`. Human accounts, other bots and code diffs stay checked.
+  `dependabot[bot]`. Human accounts, other bots and code diffs stay checked
+  ([#867](https://github.com/tisankanj/slop-check/pull/867), [@omerdeb](https://github.com/omerdeb)).
 - While you finish a merge, `--staged` scores only the lines that your resolution added. Lines from either branch no
   longer count
   ([#855](https://github.com/tisankanj/slop-check/pull/855), [@Rockdrigo0806](https://github.com/Rockdrigo0806)).
